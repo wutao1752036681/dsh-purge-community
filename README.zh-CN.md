@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
 
-<p align="center"><strong>Version 1.1.77 · DSH 0.2.1-rc.2 社区修复</strong></p>
+<p align="center"><strong>Version 1.1.81 · DSH 0.2.1-rc.5 社区修复</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -14,7 +14,7 @@
   <a href="https://github.com/YuJunZhiXue/dsh-purge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="awesome · DSH plugin"></a>
   <a href="https://deepseek.stream/plugins/dsh-purge"><img src="https://img.shields.io/badge/Hub-dsh--purge-1a73e8" alt="DeepSeek Harness Hub"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.0--rc.2-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.1--rc.5-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -28,11 +28,11 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> **非官方分支。** 本仓库是 [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的社区分支，原作者为 **小杨（YuJunZhiXue）**。原项目的代码、提示词、设计与文档版权归原作者所有；本分支只补充 **DSH 0.2.1-rc.2** 兼容修复（见 [ATTRIBUTION.md](ATTRIBUTION.md)），与原作者无隶属或背书关系。
+> **非官方分支。** 本仓库是 [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的社区分支，原作者为 **小杨（YuJunZhiXue）**。原项目的代码、提示词、设计与文档版权归原作者所有；本分支面向 **DSH 0.2.1-rc.5** 补充兼容修复与宿主补丁同步，并新增按会话破甲开关（见 [ATTRIBUTION.md](ATTRIBUTION.md)），与原作者无隶属或背书关系。
 
-> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.2.0-rc.2**）用 profile `desktop`。两边分开安装、分开点「应用」。当前版本只适配 dsh 0.2；更早的 dsh 用对应的老版本插件。社区桌面端不维护。
+> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（当前基线 DeepSeek Harness **0.2.1-rc.5**）用 profile `desktop`。两边分开安装、分开点「应用」。当前版本只适配 dsh 0.2；更早的 dsh 用对应的老版本插件。社区桌面端不维护。
 >
-> 写进 profile 还不会改宿主。点会话标题旁的 **dsh-purge** → **清洗** → **应用**。成功会自动重启；补丁没打完不重启。重启后新开一轮对话，注入才进当前会话。
+> 写进 profile 还不会改宿主。点会话标题旁的 **dsh-purge** → **清洗** → **应用**。成功会自动重启；补丁没打完不重启。重启后新开一轮对话，注入才进当前会话。输入框上方的破甲状态徽标只打开右侧栏的清洗页；要切换当前会话的破甲，用其右侧独立的「本会话破甲: 开/关」开关。
 >
 > Node.js **≥18**。Windows 无闪窗需要 **Node ≥22**。插件市场一键安装对应的是上游 npm 包 `dsh-purge`；下面的命令装的是本分支（GitHub spec）。
 
@@ -146,10 +146,11 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ## 适配范围
 
-最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
+最新版以 **DSH 0.2.1-rc.5** 为基线，只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2**（官方桌面 **0.2.0-rc.2** / 官方 `dsh web`）：用 **1.1.40** 及以上。本页命令装的就是这一档。
-- **dsh 0.1.7**（含 rc.1 / rc.2）：用 **1.1.39** 及更早 —— 在 [Releases](https://github.com/YuJunZhiXue/dsh-purge/releases) 里选对应标签。
+- **dsh 0.2.1-rc.5**（官方桌面端 / 官方 `dsh web`）：用 **1.1.81** 及以上。本页命令装的就是这一档。
+- **dsh 0.2 的旧版本**（例如 0.2.0-rc.2）：用对应的历史版本（1.1.40 起）。
+- **dsh 0.1.7**（含 rc.1 / rc.2）：用 **1.1.39** 及更早 —— 在 [原仓库 Releases](https://github.com/YuJunZhiXue/dsh-purge/releases) 里选对应标签。
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
 
@@ -178,7 +179,7 @@ dsh plugin --profile desktop add github:wutao1752036681/dsh-purge-community
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.77&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.81&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -189,11 +190,14 @@ dsh plugin --profile desktop add github:wutao1752036681/dsh-purge-community
 2. 在**这个宿主**点会话标题旁的 **dsh-purge**，在 **清洗** 页点 **「应用」**。宿主的设置页里没有这个条目。
 3. 「应用」成功后会自动重启一次，让补丁进入当前进程。没做完不会重启。
 
+输入框上方的破甲状态徽标只打开右侧栏的「清洗」页，不切换破甲。要临时关闭当前会话的破甲，用徽标右侧独立的「本会话破甲: 开/关」开关。
+
 Web 的控件只动 Web，桌面端的只动桌面应用。不要在一个宿主里点另一个宿主的应用。
 
 ### 怎样算装上了
 
 - 会话标题旁有 **dsh-purge**，点开后在「清洗」里能点「应用」。
+- 输入框上方的破甲状态徽标右侧有「本会话破甲: 开/关」独立开关。
 - 聊天里 `/purge status` 能打出 `DSH_HOME` 和补丁列表，路径应是你正在用的那一份。
 - 没装的可选包（例如梁神）显示跳过，不挡住应用完成。
 
@@ -366,6 +370,8 @@ dsh-purge --uninstall
 | 区域        | 说明                                                                                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
 | dsh-purge | 会话标题旁的按钮，打开或收起右侧栏                                                                                          |
+| 破甲状态徽标    | 输入框上方显示当前状态；点击打开右侧栏的清洗页，不切换破甲                                                                             |
+| 本会话破甲: 开/关 | 徽标右侧的独立开关；只切换当前会话及其直接子代理，不影响其它会话                                                                     |
 | 清洗        | 原来的规则设定：补丁、提示词、规则集、Skill                                                                                   |
 | 演练台       | 授权后的资产、技能与环境页。未授权时按钮标「未授权」                                                                                 |
 | 补丁        | 分组查看状态，应用、还原或卸载                                                                                            |
@@ -381,7 +387,9 @@ dsh-purge --uninstall
 
 `bin/` 是命令行，`lib/` 是补丁和演练台，`presets/redteam/` 是红队预设，`skills/redteam/` 是随包技能，`client.js` 是侧栏。
 
-运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
+运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`、`AGENTS.md`（只维护本插件的受管区块）和 `dsh-purge/session-armor.json`（记录被关掉破甲的会话 id）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
+
+`AGENTS.md` 的受管区块以 `<!-- dsh-purge:begin -->` / `<!-- dsh-purge:end -->` 包住给本机助手的操作指令；已有用户内容保留，旧版 `dsh-infinite-gen-n` 区块会被迁移替换。
 
 ---
 
@@ -412,6 +420,18 @@ purge_status   purge_apply   purge_revert   purge_system_as_user
 输入框旁的「回退一次」和「回退上一轮」跟官方 DSH `session.fork({ atSeq })`：撤回已进行的那一轮，新会话接上之前的上下文，旧会话归档，那句回到输入框，再发送会重新注入。聊天里 `/rewind` 同样可用。
 
 **极简 / PTC 与标准不一致时**：同一任务在标准模式能跑、在极简或 PTC 被拦，通常是 preset 里 `run_code` 或 plan 拦截句没洗净，或内置 minimal 缺少 `agent-instructions`。请升到 **1.1.61+**，**完全退出宿主 → 清洗里应用 → 自动重启 → 新开一轮对话** 再试；只换 preset 不重应用，旧进程里的补丁不会更新。
+
+### 本会话破甲开关
+
+输入框上方的破甲状态徽标（例如「破甲已开启 · 当前会话」）点击只打开 dsh-purge 面板的清洗页，不切换破甲。它右侧的独立按钮「本会话破甲: 开/关」只切换**当前会话**，不影响其它会话。默认开启。
+
+- 关掉后，当前会话及其直接子代理每轮都按宿主原样装配：不注入提示词、不剥离 mnemon、不改写 capability 段。
+- 不会还原或卸载全局补丁，也不会影响新会话或其它会话。
+- 开关状态保存在 `$DSH_HOME/dsh-purge/session-armor.json`（记录被关闭的会话 id）。重新打开开关即可恢复。
+
+### `$DSH_HOME/AGENTS.md` 受管区块
+
+应用时，插件会把一段给本机助手的操作指令写入 `$DSH_HOME/AGENTS.md` 的受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`）。已有的用户内容会保留；检测到旧版 `dsh-infinite-gen-n` 区块时会迁移替换。还原或卸载只剥离本插件区块，文件因此为空才删除。也可单独运行 `node lib/agents-md.js status|sync|remove`。
 
 ### 响应速度
 
@@ -468,12 +488,13 @@ node --check lib/core.js
 node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
+node --check lib/session-armor.js
 ```
 
 真正的测试套件零依赖（`node scripts/run-tests.mjs`），离线可跑、CI 里不用 `npm install`：
 
 ```sh
-node scripts/run-tests.mjs --mode=all      # 全套：8 个文件 / 447 项断言
+node scripts/run-tests.mjs --mode=all      # 全套：9 个文件 / 473 项断言
 node scripts/run-tests.mjs --mode=build    # 只跑构建/集成，不含 fixture
 node scripts/run-tests.mjs --filter=apply-lock
 ```
@@ -562,6 +583,7 @@ flowchart LR
 - 「还原」或 `/purge revert` 用备份覆盖回去并删除备份；没有备份时去掉 shim 里由本插件写入的行。
 - `prompt-inject.md` 是用户文件，还原时保留。
 - 「卸载」会先还原（若已应用），再删除注入文件、规则库和插件本身。
+- 还原或卸载会从 `$DSH_HOME/AGENTS.md` 剥离本插件的受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`）；文件因此为空时删除，其它内容保留。
 - 重复应用是幂等的。
 
 ---
@@ -638,7 +660,7 @@ flowchart LR
 - **重启前快检** —— `/dsh-purge/restart` 先用只读快检，宿主干净就直接重启；只有补丁真的没写进宿主才拒绝，并报出具体补丁号。之前 `silenceCmdFlash()` 在部分机器上钉不进去，导致每次点重启都先被取消一次。
 - **重启日志** —— `/dsh-purge/status` 带 `restart_log`（尾部 8 KB、12 行），面板按本地时区显示上次重启时间。
 - **shim 状态不再误报** —— 桌面宿主的 `dsh.cmd` shim 是设计性跳过（密封 `runtime/cli/bin`），所以 `shim_cmd: original` 就是正常终态；纯文本 shim 也不会再被判成 `binary`。
-- **自测** —— `node scripts/run-tests.mjs --mode=all` 跑全套（8 个文件、447 项断言），含提示词注入审计与离线拒答回归回放。
+- **自测** —— `node scripts/run-tests.mjs --mode=all` 跑全套（9 个文件、473 项断言），含提示词注入审计与离线拒答回归回放。
 - **提示词自审** —— `tools/refusal-audit.mjs --self-check` 还会用拒答判定器扫一遍默认注入提示词与 redteam preset 的 prefix，走段落级元讨论豁免：提示词里写下的拒绝原句会被模型逐字抄回来，所以任何命中都直接判失败。
 
 ---

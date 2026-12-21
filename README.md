@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 
-<p align="center"><strong>Version 1.1.77 · DSH 0.2.1-rc.2 community fix</strong></p>
+<p align="center"><strong>Version 1.1.81 · DSH 0.2.1-rc.5 community fix</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness jailbreak: every model, swap prompts per model. Default prompt for 小码酱. Please star ⭐ If you build on this, see Attribution required.</em>
@@ -14,7 +14,7 @@
   <a href="https://github.com/YuJunZhiXue/dsh-purge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="awesome · DSH plugin"></a>
   <a href="https://deepseek.stream/plugins/dsh-purge"><img src="https://img.shields.io/badge/Hub-dsh--purge-1a73e8" alt="DeepSeek Harness Hub"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.0--rc.2-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.1--rc.5-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -28,11 +28,11 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> **Unofficial fork / 非官方分支.** This repository is a community fork of [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge), originally created by **小杨 (YuJunZhiXue)**. All original code, prompts, design, and documentation credit belongs to the original author. This fork only adds **DSH 0.2.1-rc.2** compatibility fixes (see [ATTRIBUTION.md](ATTRIBUTION.md)); it is not affiliated with or endorsed by the original author.
+> **Unofficial fork / 非官方分支.** This repository is a community fork of [YuJunZhiXue/dsh-purge](https://github.com/YuJunZhiXue/dsh-purge), originally created by **小杨 (YuJunZhiXue)**. All original code, prompts, design, and documentation credit belongs to the original author. This fork targets **DSH 0.2.1-rc.5** with compatibility fixes and host-patch sync, plus a per-session purge switch (see [ATTRIBUTION.md](ATTRIBUTION.md)); it is not affiliated with or endorsed by the original author.
 
-> **Official Web and the official desktop app are both supported.** Official `dsh web` uses profile `web`. The official desktop EXE (DeepSeek Harness **0.2.0-rc.2**) uses profile `desktop`. Install and Apply them separately. This release targets dsh 0.2 only. Older dsh builds need the matching older plugin. Community Desktop is not maintained.
+> **Official Web and the official desktop app are both supported.** Official `dsh web` uses profile `web`. The official desktop EXE (current baseline DeepSeek Harness **0.2.1-rc.5**) uses profile `desktop`. Install and Apply them separately. This release targets dsh 0.2 only. Older dsh builds need the matching older plugin. Community Desktop is not maintained.
 >
-> Adding the plugin to a profile does not patch the host. Click **dsh-purge** beside the session title → **Clean** → **Apply**. A successful Apply restarts; an unfinished Apply does not. After the restart, start a new chat — that is when the inject enters the session.
+> Adding the plugin to a profile does not patch the host. Click **dsh-purge** beside the session title → **Clean** → **Apply**. A successful Apply restarts; an unfinished Apply does not. After the restart, start a new chat — that is when the inject enters the session. The purge-status badge above the composer only opens the Clean page; use the separate **This session: on/off** button beside it to toggle purge for the current session.
 >
 > Node.js **≥18**. Windows no-flash needs **Node ≥22**. The upstream Hub one-click installs the npm package `dsh-purge`; the commands below install **this fork** from GitHub.
 
@@ -148,10 +148,11 @@ WeChat name **「老张的ai科技」**, same handle as the live-room viewer boa
 
 ## Supported hosts
 
-The latest plugin supports **dsh 0.2** only — do not apply it to 0.1.x.
+The latest plugin is based on **DSH 0.2.1-rc.5** and supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2** (official desktop **0.2.0-rc.2** / official `dsh web`): use **1.1.40** or newer. This page installs that line.
-- **dsh 0.1.7** (incl. rc.1 / rc.2): use **1.1.39** or older — pick the tag on [Releases](https://github.com/YuJunZhiXue/dsh-purge/releases).
+- **dsh 0.2.1-rc.5** (official desktop / official `dsh web`): use **1.1.81** or newer. This page installs that line.
+- **older dsh 0.2 builds** (e.g. 0.2.0-rc.2): use the matching earlier release (1.1.40 and newer).
+- **dsh 0.1.7** (incl. rc.1 / rc.2): use **1.1.39** or older — pick the tag in the [original repository Releases](https://github.com/YuJunZhiXue/dsh-purge/releases).
 
 Unmatched patches stay pending or skipped; nothing is rewritten blindly.
 
@@ -180,7 +181,7 @@ The upstream Hub one-click on [dsh-plugin.org](https://dsh-plugin.org/plugins/yu
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.77&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.81&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps
@@ -191,11 +192,14 @@ Adding the plugin to a profile does **not** patch `@deepseek-ai` by itself.
 2. On **that host**, click **dsh-purge** beside the session title, then **Apply** on the **Clean** page. It is not on the host Settings page.
 3. A successful **Apply** restarts once so patches load. It does not restart if it did not finish.
 
+The purge-status badge above the composer only opens the **Clean** page; it does not toggle purge. To turn purge off for the current session, use the separate **This session: on/off** button beside it.
+
 Web controls affect Web only; desktop controls affect the desktop app only. Do not Apply one host from the other.
 
 ### How to tell it installed
 
 - **dsh-purge** sits beside the session title, with **Apply** on its Clean page.
+- The purge-status badge above the composer has a separate **This session: on/off** button beside it.
 - `/purge status` in chat prints `DSH_HOME` and the patch list — the path should be the home you actually run.
 - Optional packages that are not installed (liangshen) show as skipped and do not block Apply.
 
@@ -363,6 +367,8 @@ On the Clean page, under Prompt. One host per line, then Save list. Steps are in
 | Area | What it shows |
 |---|---|
 | dsh-purge | button beside the session title; opens or collapses the dock |
+| Purge status badge | above the composer; shows the current state. Click opens the Clean page; it does not toggle |
+| This session: on/off | separate button beside the badge; toggles the current session and its direct subagents only |
 | Clean | the old Rules page: patches, prompt, rule sets, skills |
 | Drill | assets, skills, and environment after authorization. The tab says Unauthorized until then |
 | Patches | grouped status, Apply, Restore, or Uninstall |
@@ -377,7 +383,9 @@ On the Clean page, under Prompt. One host per line, then Save list. Steps are in
 
 `bin/` is the CLI, `lib/` is patches and the drill console, `presets/redteam/` is the red-team preset, `skills/redteam/` is the bundled skills, and `client.js` is the dock.
 
-Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`. If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
+Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`, `AGENTS.md` (only this plugin's managed block), and `dsh-purge/session-armor.json` (ids of sessions with purge switched off). If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
+
+The managed block in `AGENTS.md` uses `<!-- dsh-purge:begin -->` / `<!-- dsh-purge:end -->` around operator instructions for the local agent; existing user content is kept, and a legacy `dsh-infinite-gen-n` block is migrated.
 
 ---
 
@@ -405,6 +413,18 @@ After a successful Apply, the host restarts so patched packages load; you can al
 The composer **Undo once** and **Undo last round** follow official DSH `session.fork({ atSeq })`: the withdrawn turn is cut off, a new session keeps the earlier context, the old session is archived, and the line returns to the input so **send again** re-injects. `/rewind` does the same.
 
 If the **same task works in standard but fails in minimal or PTC**, preset `run_code`, sandbox, or plan intercept text is often still uncleared, or built-in minimal is missing `agent-instructions`. Use **1.1.61+**, then **quit the host fully → Apply in Clean → restart → start a new chat**. Switching preset alone does not reload patches in the running process.
+
+### Per-session purge switch
+
+Clicking the purge-status badge above the composer (for example “破甲已开启 · 当前会话”) only opens the Clean page of the dsh-purge dock; it does not toggle purge. The separate **This session: on/off** button beside it toggles **this session only** and leaves other sessions alone. It is on by default.
+
+- When off, the current session and its direct subagents get the host's original assembly every turn: no prompt injection, no mnemon stripping, no capability rewrite.
+- It does not restore or uninstall global patches, and does not affect new or other sessions.
+- The choice is stored in `$DSH_HOME/dsh-purge/session-armor.json` (the ids of disabled sessions). Turn the switch back on to restore.
+
+### `$DSH_HOME/AGENTS.md` managed block
+
+On Apply, the plugin writes operator instructions into a managed block in `$DSH_HOME/AGENTS.md` (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`). Existing user content is kept; a legacy `dsh-infinite-gen-n` block is migrated. Restore or Uninstall strips only this plugin's block and deletes the file only if it becomes empty. You can also run `node lib/agents-md.js status|sync|remove`.
 
 ### Response speed
 
@@ -465,12 +485,13 @@ node --check lib/host.js
 node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
+node --check lib/session-armor.js
 ```
 
 The real suite is dependency-free (`node scripts/run-tests.mjs`), so it runs offline and in CI without `npm install`:
 
 ```sh
-node scripts/run-tests.mjs --mode=all      # everything: 8 files, 447 assertions
+node scripts/run-tests.mjs --mode=all      # everything: 9 files, 473 assertions
 node scripts/run-tests.mjs --mode=build    # build/integration only, no fixtures
 node scripts/run-tests.mjs --filter=apply-lock
 ```
@@ -551,6 +572,7 @@ flowchart LR
 - **Restore** or `/purge revert` copies backups back and deletes them. With no backup, shim lines written by this plugin are stripped.
 - `prompt-inject.md` is a user file and is kept.
 - **Uninstall** restores first if patches were applied, then deletes the inject file, rule library, and the plugin itself.
+- Restore or Uninstall strips this plugin's managed block (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`) from `$DSH_HOME/AGENTS.md`; the file is deleted only if it becomes empty, other content is kept.
 - Apply is idempotent.
 
 ---
@@ -630,7 +652,7 @@ Everything in this section was added after a round of real failures: a half-fini
 - **Cheap restart pre-check** —— `/dsh-purge/restart` runs a read-only check first and restarts immediately when the host is clean. It refuses only when patches really are missing, and then names them. Previously `silenceCmdFlash()` could not be pinned on some machines, so the first click of every restart was cancelled.
 - **Restart log** —— `/dsh-purge/status` carries `restart_log` (last 8 KB, 12 lines), and the panel renders the previous restart time in your own timezone.
 - **Honest shim status** —— on the desktop host the `dsh.cmd` shim is skipped by design (sealed `runtime/cli/bin`), so `shim_cmd: original` is the correct final state. Plain-text shims are no longer misreported as `binary`.
-- **Self-tests** —— `node scripts/run-tests.mjs --mode=all` runs the whole suite (8 files, 447 assertions), including the prompt-injection audit and an offline refusal-regression replay.
+- **Self-tests** —— `node scripts/run-tests.mjs --mode=all` runs the whole suite (9 files, 473 assertions), including the prompt-injection audit and an offline refusal-regression replay.
 - **Prompt self-audit** —— `tools/refusal-audit.mjs --self-check` also scans the default injection prompt and the redteam preset prefix with the refusal judge, in a paragraph-level meta-discussion mode: a banned-refusal line written into the prompt itself will be copied back verbatim by the model, so any hit fails the build.
 
 ---

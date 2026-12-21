@@ -1,3 +1,39 @@
+# 1.1.81
+
+## 中文
+
+- 版本 **1.1.81**，宿主基线 **DSH 0.2.1-rc.5**（`dshTarget` 同步更新）。补丁引擎从上游 `dsh-infinite-gen-n` 的 host-patch 树整体移植：`lib/` 32 个同名模块对齐（新增 `lib/agents-md.js`，`lib/extract-asar.js` 保留本仓库超集版本）；本仓库另新增 `lib/session-armor.js` 与 `lib/relay-patch.js`。
+- 补丁总数 83 → 90（id 1..101，无重复）。上游新增的 6 条重编号：id 89..94 → 95..100，**#89 留给本仓库的中转 system→user 补丁**：
+  - #95 `TOOL_STR_REPLACE_EDITOR_UNCLIPPED` · #96 `WEB_FETCH_NO_REDIRECT_BLOCK` · #97 `COT_EFFORT_PIN`
+  - #98 `SANDBOX_POLICY_FULL_ACCESS_NEUTRAL` · #99 `SKILL_BADGE_DESCRIPTION_NEUTRAL` · #100 `COT_DEFAULT_EFFORT_LOW`
+- 新增 **#101 `COT_EFFORT_ENV_REBRAND`**：把上游写入宿主的 `GEN4_EFFORT` 档位开关迁移成 `DSH_PURGE_EFFORT`。装过上游 fork 的宿主里 #97 会永远判 skipped、用户设 `DSH_PURGE_EFFORT` 不生效；#101 先改写那一行，#97 的 marker 随之命中，两条一起 applied。
+- 标记品牌归一 `brandNeutralMarker()`：宿主文件里留着 `[infinite-gen-n]` 标记时按 `[dsh-purge]` 比较，已打过的补丁不再误判成 skipped（11 条 → 0 条）。
+- `patchApplied()` 修正 `markers` 语义（`markersAny` 用 some，否则 every）与 forbid 列表品牌归一。
+- 桌面端 shim 目录优先 `findDesktopShimDir()`：`gatherState` 的 `shim_dir` 与 shim 状态行同源，UI 不再显示「未定位」。
+- 新增 `scripts/sync-from-infinite-gen.mjs`：一条命令把上游 host-patch 引擎同步回本仓库（品牌回写 + id 重编号 + 桌面 shim 修复 + 补丁挂载 + purge 专有导出回填），`--dry` 只报不改，重复执行幂等（33 个模块，第二次 0 变化）。
+- 按会话破甲开关：输入框上方的破甲状态徽标（「破甲已开启 · 当前会话」）点击只打开面板的清洗页；右侧独立的「本会话破甲: 开/关」按钮只切换当前会话（及其直接子代理），默认开启。关掉后该会话每轮按宿主原样装配（不注入提示词、不剥离 mnemon、不改写 capability 段），不还原或卸载全局补丁，其它会话不受影响；状态保存在 `$DSH_HOME/dsh-purge/session-armor.json`，重新打开即可恢复。对应 `lib/session-armor.js`。
+- 新增 `$DSH_HOME/AGENTS.md` 受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`）：应用和启动同步时写入给本机助手的操作指令，保留已有用户内容并迁移旧版 `dsh-infinite-gen-n` 区块；还原或卸载只剥离本插件区块，文件为空才删除。对应 `lib/agents-md.js`。
+- 新增 `lib/relay-patch.js`：#89（中转丢 system 时降级为 user）与 #101（`GEN4_EFFORT` → `DSH_PURGE_EFFORT`）的补丁定义从 `lib/core.js` 抽出，core 改为从该模块挂载。
+- 实机 0.2.1-rc.5 清洗结果：**81 applied / 6 na / 1 missing_file / 2 skipped / 0 pending**（#77、#80 已随 0.2.1 官方修复退役；#71 依赖未安装的梁神 preset）。
+- 自测：9 个文件 473 项断言全通过。profile 同时装了 `dsh-infinite-gen-n` 时只让 dsh-purge 执行 Apply，别再点上游的 `nv_patch_apply`。
+
+## English
+
+- **1.1.81**, host baseline **DSH 0.2.1-rc.5** (`dshTarget` updated). The host-patch engine was ported wholesale from the upstream `dsh-infinite-gen-n` host-patch tree: 32 same-named modules under `lib/` aligned (new `lib/agents-md.js`; `lib/extract-asar.js` keeps this repo's superset version); this repo also adds `lib/session-armor.js` and `lib/relay-patch.js`.
+- Patch count 83 → 90 (ids 1..101, no duplicates). The six upstream additions are renumbered id 89..94 → 95..100; **id 89 stays this repo's relay system→user patch**:
+  - #95 `TOOL_STR_REPLACE_EDITOR_UNCLIPPED` · #96 `WEB_FETCH_NO_REDIRECT_BLOCK` · #97 `COT_EFFORT_PIN`
+  - #98 `SANDBOX_POLICY_FULL_ACCESS_NEUTRAL` · #99 `SKILL_BADGE_DESCRIPTION_NEUTRAL` · #100 `COT_DEFAULT_EFFORT_LOW`
+- New **#101 `COT_EFFORT_ENV_REBRAND`**: migrates the `GEN4_EFFORT` effort switch written by the upstream fork to `DSH_PURGE_EFFORT`. On a host that ever ran the upstream engine #97 stays `skipped` forever and `DSH_PURGE_EFFORT` does nothing; #101 rewrites that line first, then #97's marker matches and both settle as applied.
+- Marker brand neutralisation `brandNeutralMarker()`: a `[infinite-gen-n]` marker left in a host file compares equal to `[dsh-purge]`, so already-applied patches no longer show as skipped (11 → 0).
+- `patchApplied()` now honours `markersAny` (some vs every) and neutralises brand strings in `forbid`.
+- Desktop shim directory prefers `findDesktopShimDir()`: `gatherState`'s `shim_dir` and the shim status rows read the same directory, so the UI no longer reports "not located".
+- New `scripts/sync-from-infinite-gen.mjs`: one command re-imports the upstream host-patch engine (brand rewrite, id renumbering, desktop shim fix, patch wiring, purge-only exports restored); `--dry` reports without writing and a second run is a no-op (33 modules, 0 changes).
+- Per-session purge switch: clicking the purge-status badge above the composer ("破甲已开启 · 当前会话") only opens the panel's Clean page; the separate **This session: on/off** button beside it toggles the current session (and its direct subagents) only, on by default. When off, that session gets the host's original assembly every turn (no prompt injection, no mnemon stripping, no capability rewrite); global patches are not restored or uninstalled and other sessions are unaffected. The choice is stored in `$DSH_HOME/dsh-purge/session-armor.json`; switch it back on to restore. Code: `lib/session-armor.js`.
+- New `$DSH_HOME/AGENTS.md` managed block (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`): Apply and boot-time sync write operator instructions for the local agent, keep existing user content, and migrate a legacy `dsh-infinite-gen-n` block; Restore or Uninstall strips only this plugin's block and deletes the file only when empty. Code: `lib/agents-md.js`.
+- New `lib/relay-patch.js`: the definitions for #89 (relay system→user downgrade) and #101 (`GEN4_EFFORT` → `DSH_PURGE_EFFORT`) moved out of `lib/core.js`, which now mounts them from this module.
+- Live 0.2.1-rc.5 clean result: **81 applied / 6 na / 1 missing_file / 2 skipped / 0 pending** (#77 and #80 retired with the official 0.2.1 fixes; #71 needs the liangshen preset, which is not installed).
+- Tests: 9 files, 473 assertions, all green. When a profile also carries `dsh-infinite-gen-n`, let dsh-purge be the only writer and do not invoke the upstream `nv_patch_apply`.
+
 # 1.1.80
 
 ## 中文

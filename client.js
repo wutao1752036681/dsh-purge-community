@@ -150,6 +150,24 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"dock.full": "全面浏览",
 			"dock.close": "收起",
 			"dock.unauthorized": "未授权",
+			"badge.loading": "正在读取破甲状态…",
+			"badge.on": "破甲已开启 · 当前会话",
+			"badge.pending": "宿主补丁待更新 {n} 项（点此清洗）",
+			"badge.sealed": "宿主未解包（点此打开 dsh-purge）",
+			"badge.off": "破甲未开启（点此打开 dsh-purge）",
+			"badge.fail": "破甲状态读取失败（点此打开 dsh-purge）",
+			"badge.sessionOff": "当前会话已关闭破甲",
+			"badge.toggleFailed": "切换失败，请重试",
+			"badge.sessionSwitch": "本会话破甲",
+			"badge.sessionSwitchOn": "开",
+			"badge.sessionSwitchOff": "关",
+			"badge.sessionSwitchTitle": "只切换当前会话的破甲，不影响其它会话。",
+			"badge.title.on": "当前会话已启用破甲。点击徽标打开 dsh-purge 面板；右侧开关可只关闭当前会话的破甲。",
+			"badge.title.pending": "有 {n} 条宿主补丁还没写进当前宿主（可能是官方客户端刚更新）。点一下打开 dsh-purge 面板 → 清洗 → 应用。",
+			"badge.title.sealed": "桌面宿主仍是未解包的 app.asar，补丁还没写进去。点一下打开 dsh-purge 面板 → 清洗 → 应用。",
+			"badge.title.off": "宿主当前没有生效的 dsh-purge 补丁。点一下打开 dsh-purge 面板 → 清洗 → 应用。",
+			"badge.title.fail": "读不到 /dsh-purge/status（插件可能刚重启或后端正忙）。点一下打开 dsh-purge 面板。",
+			"badge.title.sessionOff": "当前会话的破甲已关闭：不再注入破甲提示词，也不再改写装配。点击徽标打开 dsh-purge 面板；右侧开关可重新开启。",
 			"welcome.title": "用户须知",
 			"welcome.lead": "首次安装本插件时请阅读以下说明。确认后本窗不再弹出。",
 			"welcome.warn": "本插件免费开源。任何背着作者私自售卖、付费倒卖或借本项目盈利的行为，作者将依法追究法律责任。",
@@ -506,6 +524,24 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"dock.full": "Full view",
 			"dock.close": "Collapse",
 			"dock.unauthorized": "Unauthorized",
+			"badge.loading": "Reading purge status…",
+			"badge.on": "Purge active · this session",
+			"badge.pending": "Host patches out of date: {n} (click to clean)",
+			"badge.sealed": "Host still sealed (click to open dsh-purge)",
+			"badge.off": "Purge inactive (click to open dsh-purge)",
+			"badge.fail": "Cannot read purge status (click to open dsh-purge)",
+			"badge.sessionOff": "Purge off · this session",
+			"badge.toggleFailed": "Switch failed, try again",
+			"badge.sessionSwitch": "This session",
+			"badge.sessionSwitchOn": "on",
+			"badge.sessionSwitchOff": "off",
+			"badge.sessionSwitchTitle": "Toggle purge for this session only; other sessions are not affected.",
+			"badge.title.on": "Purge is on for this session. Click the badge to open the dsh-purge panel; the switch on the right turns purge off for this session only.",
+			"badge.title.pending": "{n} host patches are not written into the current host yet (the official client may have just updated). Click to open the dsh-purge panel → Clean → Apply.",
+			"badge.title.sealed": "The desktop host is still a sealed app.asar, so patches are not in yet. Click to open the dsh-purge panel → Clean → Apply.",
+			"badge.title.off": "No dsh-purge patch is active on this host right now. Click to open the dsh-purge panel → Clean → Apply.",
+			"badge.title.fail": "Cannot read /dsh-purge/status (plugin may be restarting or the backend is busy). Click to open the dsh-purge panel.",
+			"badge.title.sessionOff": "Purge is off for this session: no operator prompt injection and no assembly rewrite. Click the badge to open the dsh-purge panel; the switch on the right turns it back on.",
 			"welcome.title": "User notice",
 			"welcome.lead": "Please read this on first install. After you confirm, it will not appear again.",
 			"welcome.warn": "This plugin is free and open source. Anyone who sells, resells, or profits from it behind the author's back may face legal action.",
@@ -1233,9 +1269,19 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			const [busy, setBusy] = useState(false);
 
 			useEffect(() => {
-				apiJson("/dsh-purge/hooks-deny")
-					.then((d) => { if (d && d.ok) setCfg({ hooksDenyBypass: d.hooksDenyBypass !== false }); })
-					.catch(() => {});
+				let alive = true;
+				let timer = 0;
+				const go = () => {
+					apiJson("/dsh-purge/hooks-deny")
+						.then((d) => {
+							if (!alive) return;
+							if (d && d.ok) setCfg({ hooksDenyBypass: d.hooksDenyBypass !== false });
+							else timer = setTimeout(go, 3000);
+						})
+						.catch(() => { if (alive) timer = setTimeout(go, 3000); });
+				};
+				go();
+				return () => { alive = false; clearTimeout(timer); };
 			}, []);
 
 			const save = (hooksDenyBypass) => {
@@ -1303,8 +1349,18 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 
 			useEffect(() => {
 				let alive = true;
-				apiJson("/dsh-purge/system-as-user").then((d) => { if (alive) apply(d); }).catch(() => {});
-				return () => { alive = false; };
+				let timer = 0;
+				const go = () => {
+					apiJson("/dsh-purge/system-as-user")
+						.then((d) => {
+							if (!alive) return;
+							if (d && d.ok) apply(d);
+							else timer = setTimeout(go, 3000);
+						})
+						.catch(() => { if (alive) timer = setTimeout(go, 3000); });
+				};
+				go();
+				return () => { alive = false; clearTimeout(timer); };
 			}, []);
 
 			const save = (action, hosts) => {
@@ -8897,6 +8953,203 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 		}
 
 
+		/* 输入框徽标（conversation.input.dock）：形态取自 dsh-infinite-gen-n 的破甲状态药丸，
+		   数据源换成 dsh-purge 自己的 /dsh-purge/status。四态：绿 = 宿主补丁全部生效、
+		   全部会话启用；橙 = 补丁待更新或宿主未解包；黄 = 未开启 / 读取失败；灰 = 还在读。
+		   点一下打开 dsh-purge 面板（清洗 tab）。 */
+		const BADGE_POLL_MS = 6000;
+		const BADGE_BASE = {
+			display: "inline-flex",
+			alignItems: "center",
+			gap: "5px",
+			width: "fit-content",
+			padding: "3px 10px",
+			borderRadius: "6px",
+			border: "1px solid rgba(34, 197, 94, 0.4)",
+			background: "rgba(34, 197, 94, 0.1)",
+			color: "inherit",
+			fontSize: "11px",
+			lineHeight: "16px",
+			fontFamily: "inherit",
+			userSelect: "none",
+			whiteSpace: "nowrap",
+			cursor: "pointer",
+		};
+		const BADGE_DOT = { width: "6px", height: "6px", borderRadius: "50%", background: "#22c55e", flex: "none" };
+		const BADGE_SWITCH_STYLE = {
+			display: "inline-flex",
+			alignItems: "center",
+			gap: "4px",
+			padding: "3px 8px",
+			borderRadius: "6px",
+			border: "1px solid rgba(128, 128, 128, 0.35)",
+			background: "transparent",
+			color: "inherit",
+			fontSize: "11px",
+			lineHeight: "16px",
+			fontFamily: "inherit",
+			userSelect: "none",
+			whiteSpace: "nowrap",
+			cursor: "pointer",
+		};
+		const BADGE_TONES = {
+			on: { dot: "#22c55e", border: "rgba(34, 197, 94, 0.4)", bg: "rgba(34, 197, 94, 0.1)", fg: "inherit" },
+			pending: { dot: "#f97316", border: "rgba(249, 115, 22, 0.5)", bg: "rgba(249, 115, 22, 0.12)", fg: "#c2410c" },
+			off: { dot: "#eab308", border: "rgba(234, 179, 8, 0.48)", bg: "rgba(234, 179, 8, 0.12)", fg: "#a16207" },
+			loading: { dot: "#9ca3af", border: "rgba(156, 163, 175, 0.45)", bg: "rgba(156, 163, 175, 0.12)", fg: "inherit" },
+		};
+
+		function purgeBadgeState(info, sessionEnabled) {
+			if (!info) return { tone: "loading", text: "badge.loading", title: "badge.title.fail", n: 0, action: "open" };
+			if (info.ok === false && info.ready === undefined) return { tone: "loading", text: "badge.fail", title: "badge.title.fail", n: 0, action: "open" };
+			if (info.ready === false) {
+				if (info.state_loading) return { tone: "loading", text: "badge.loading", title: "badge.title.fail", n: 0, action: "open" };
+				return { tone: "off", text: "badge.fail", title: "badge.title.fail", n: 0, action: "open" };
+			}
+			const pending = Number(info.patches_pending) || 0;
+			const applied = Number(info.patches_applied) || 0;
+			if (info.asar_still_sealed) return { tone: "pending", text: "badge.sealed", title: "badge.title.sealed", n: 0, action: "open" };
+			if (pending > 0) return { tone: "pending", text: "badge.pending", title: "badge.title.pending", n: pending, action: "open" };
+			if (applied > 0) {
+				if (sessionEnabled === false) return { tone: "off", text: "badge.sessionOff", title: "badge.title.sessionOff", n: 0, action: "toggle" };
+				return { tone: "on", text: "badge.on", title: "badge.title.on", n: 0, action: "toggle" };
+			}
+			return { tone: "off", text: "badge.off", title: "badge.title.off", n: 0, action: "open" };
+		}
+
+		function purgeBadgeSessionId(props) {
+			const direct = props && (props.sessionId || props.conversationId || (props.session && props.session.id));
+			if (typeof direct === "string" && direct.trim()) return direct.trim();
+			try {
+				const current = currentSessionId(rewindSessions);
+				if (typeof current === "string" && current.trim()) return current.trim();
+			} catch { /* ignore */ }
+			return "";
+		}
+
+		function PurgeBadge(props) {
+			const t = useT();
+			const [info, setInfo] = useState(null);
+			const [armor, setArmor] = useState(null);
+			const [busy, setBusy] = useState(false);
+			const [note, setNote] = useState("");
+			const aliveRef = useRef(true);
+			const epochRef = useRef(0);
+			const busyRef = useRef(false);
+			const noteTimerRef = useRef(null);
+			const sessionId = purgeBadgeSessionId(props);
+			useEffect(() => {
+				aliveRef.current = true;
+				epochRef.current += 1;
+				let cancelled = false;
+				let timer = null;
+				const epoch = epochRef.current;
+				setArmor(null);
+				setNote("");
+				const load = () => {
+					const statusP = apiJson("/dsh-purge/status").catch(() => null);
+					const armorP = sessionId
+						? apiJson("/dsh-purge/session-armor?sessionId=" + encodeURIComponent(sessionId)).catch(() => null)
+						: Promise.resolve(null);
+					Promise.all([statusP, armorP]).then(([s, a]) => {
+						if (!aliveRef.current || cancelled) return;
+						if (s) setInfo(s);
+						else setInfo((prev) => prev || { ok: false });
+						if (epoch === epochRef.current && !busyRef.current && a && a.ok === true && typeof a.enabled === "boolean") {
+							setArmor({ sessionId, enabled: a.enabled });
+						}
+					}).finally(() => {
+						if (aliveRef.current && !cancelled) timer = setTimeout(load, BADGE_POLL_MS);
+					});
+				};
+				load();
+				return () => {
+					cancelled = true;
+					aliveRef.current = false;
+					if (timer) clearTimeout(timer);
+					if (noteTimerRef.current) { clearTimeout(noteTimerRef.current); noteTimerRef.current = null; }
+				};
+			}, [sessionId]);
+			const armorOn = armor && armor.sessionId === sessionId ? armor.enabled : null;
+			const st = purgeBadgeState(info, armorOn);
+			const tone = BADGE_TONES[st.tone] || BADGE_TONES.loading;
+			const style = Object.assign({}, BADGE_BASE, {
+				border: "1px solid " + tone.border,
+				background: tone.bg,
+				color: tone.fg,
+				cursor: busy ? "progress" : "pointer",
+				opacity: busy ? 0.65 : 1,
+			});
+			const dotStyle = Object.assign({}, BADGE_DOT, { background: tone.dot });
+			const vars = st.n ? { n: st.n } : undefined;
+			const text = note ? t(note) : t(st.text, vars);
+			const title = t(st.title, vars) + "\n" + (info && info.plugin_version ? "dsh-purge v" + info.plugin_version : "dsh-purge");
+			const open = () => { try { openDockClean(); } catch { /* ignore */ } };
+			const showNote = (key) => {
+				setNote(key);
+				if (noteTimerRef.current) clearTimeout(noteTimerRef.current);
+				noteTimerRef.current = setTimeout(() => {
+					noteTimerRef.current = null;
+					if (aliveRef.current) setNote("");
+				}, 4000);
+			};
+			const toggle = () => {
+				if (busyRef.current) return;
+				if (!sessionId) { open(); return; }
+				const next = !(armorOn === true);
+				busyRef.current = true;
+				setBusy(true);
+				setNote("");
+				epochRef.current += 1;
+				apiJson("/dsh-purge/session-armor", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ sessionId, enabled: next }),
+				}).then((d) => {
+					if (!aliveRef.current) return;
+					if (d && d.ok === true) {
+						setArmor({ sessionId, enabled: typeof d.enabled === "boolean" ? d.enabled : next });
+						epochRef.current += 1;
+					} else {
+						showNote("badge.toggleFailed");
+					}
+				}).catch(() => {
+					if (aliveRef.current) showNote("badge.toggleFailed");
+				}).finally(() => {
+					busyRef.current = false;
+					if (aliveRef.current) setBusy(false);
+				});
+			};
+			const canSwitch = st.action === "toggle" && !!sessionId;
+			const switchState = armorOn === true ? t("badge.sessionSwitchOn") : armorOn === false ? t("badge.sessionSwitchOff") : "…";
+			const switchStyle = Object.assign({}, BADGE_SWITCH_STYLE, {
+				cursor: busy || armorOn === null ? "progress" : "pointer",
+				opacity: busy || armorOn === null ? 0.65 : 1,
+			});
+			return h("div", { style: { display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", width: "100%" } },
+				h("div", {
+					style,
+					"data-dsh-purge-badge": "1",
+					"data-tone": st.tone,
+					"data-busy": busy ? "1" : undefined,
+					role: "button",
+					tabIndex: 0,
+					title,
+					onClick: open,
+					onKeyDown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } },
+				}, h("span", { style: dotStyle }), h("span", null, text)),
+				canSwitch ? h("button", {
+					type: "button",
+					style: switchStyle,
+					"data-dsh-purge-session-switch": "1",
+					"data-enabled": armorOn === true ? "1" : "0",
+					"aria-pressed": armorOn === true ? "true" : "false",
+					disabled: busy || armorOn === null,
+					title: t("badge.sessionSwitchTitle"),
+					onClick: toggle,
+				}, t("badge.sessionSwitch") + ": " + switchState) : null);
+		}
+
 		function installRewindUi(ctx) {
 			rewindHost = ctx;
 			rewindSessions = ctx.sessions;
@@ -8939,6 +9192,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				id: "dsh-purge-entry-fallback",
 				order: 30,
 			}, PurgeFallbackEntry));
+			/* 输入框上方的破甲状态徽标：绿 = 破甲已开启 · 全部会话。点击打开 dsh-purge 面板。 */
+			ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+				name: "conversation.input.dock",
+				id: "dsh-purge-badge",
+				order: 30,
+				inject: (sessionId) => ({ sessionId }),
+			}, PurgeBadge));
 			try {
 				if (typeof ctx.inject === "function") {
 					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (host) => installRewindUi(host));

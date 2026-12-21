@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 中转兼容开关:告诉 dsh-purge 哪些 provider 会静默丢掉 role:"system"。
  *
- * patch #82 (SYSTEM_ROLE_AS_USER_FOR_RELAY) 读这个文件,把系统提示降级成 user 消息再发。
+ * patch #89 (SYSTEM_ROLE_AS_USER_FOR_RELAY) 读这个文件,把系统提示降级成 user 消息再发。
  *
  *   node scripts/system-as-user.mjs status
  *   node scripts/system-as-user.mjs on 192.168.31.250            # 按主机子串
