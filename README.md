@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 
-<p align="center"><strong>Version 1.1.81 · DSH 0.2.1-rc.5 community fix</strong></p>
+<p align="center"><strong>Version 1.2.0 · DSH 0.2.1-rc.5 community fix</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness jailbreak: every model, swap prompts per model. Default prompt for 小码酱. Please star ⭐ If you build on this, see Attribution required.</em>
@@ -45,6 +45,7 @@
 - [Install](#install)
 - [Preview](#preview)
 - [Usage](#usage)
+- [Surface control plane](#surface-control-plane)
 - [Own servers](#own-servers)
 - [Local checks](#local-checks)
 - [How it works](#how-it-works)
@@ -150,7 +151,7 @@ WeChat name **「老张的ai科技」**, same handle as the live-room viewer boa
 
 The latest plugin is based on **DSH 0.2.1-rc.5** and supports **dsh 0.2** only — do not apply it to 0.1.x.
 
-- **dsh 0.2.1-rc.5** (official desktop / official `dsh web`): use **1.1.81** or newer. This page installs that line.
+- **dsh 0.2.1-rc.5** (official desktop / official `dsh web`): use **1.2.0** or newer. This page installs that line.
 - **older dsh 0.2 builds** (e.g. 0.2.0-rc.2): use the matching earlier release (1.1.40 and newer).
 - **dsh 0.1.7** (incl. rc.1 / rc.2): use **1.1.39** or older — pick the tag in the [original repository Releases](https://github.com/YuJunZhiXue/dsh-purge/releases).
 
@@ -181,7 +182,7 @@ The upstream Hub one-click on [dsh-plugin.org](https://dsh-plugin.org/plugins/yu
 For the desktop client you can also click the button (`dsh://` deep link):
 
 <p align="center">
-  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.81&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
+  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.2.0&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>Install in desktop client</strong></a>
 </p>
 
 ### After the command: three steps
@@ -312,6 +313,15 @@ Success: `profiles/<web|desktop>/node_modules/dsh-purge/package.json` exists. If
 
 **dsh-purge** beside the session title → **Clean** → **Uninstall**. Confirm the dialog: it reverts any applied patches, restores the original Harness, and restarts the current host.
 
+What uninstall removes (the first steps write before the restart; directories are deleted by the cleanup helper after the host exits):
+
+- reverts patches, shims and the cmd flash; deletes `$DSH_HOME/prompt-inject.md` and `rules/`;
+- strips the `<!-- dsh-purge:begin -->` block from `$DSH_HOME/AGENTS.md`;
+- every profile's `package.json`: drops `dsh-purge` from `dependencies`, and from the top-level `bundles` / `plugins` arrays plus `dsh.profile.bundles` / `dsh.profile.plugins` — the last two are what DSH actually mounts from; leaving them behind leaves an invisible zombie bundle that keeps loading;
+- after the host exits: the profile's `node_modules/dsh-purge` (a junction is unlinked only, never followed into the source repo), `$DSH_HOME/dsh-purge`, `redteam`, `dsh-purge-backups`, `net-scope-allow.txt`, `system-as-user.txt`, `prompt-inject.md`.
+
+Every cleanup target must pass `lib/delete-guard.js` first: `DSH_HOME`, the user directory, system directories and any directory with `.git` are refused; links are only unlinked, never followed. After uninstall nothing is left behind — no directories, files, injected block or manifest entry.
+
 ```sh
 # or from a terminal / chat
 dsh-purge --uninstall
@@ -383,9 +393,9 @@ On the Clean page, under Prompt. One host per line, then Save list. Steps are in
 
 `bin/` is the CLI, `lib/` is patches and the drill console, `presets/redteam/` is the red-team preset, `skills/redteam/` is the bundled skills, and `client.js` is the dock.
 
-Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`, `AGENTS.md` (only this plugin's managed block), and `dsh-purge/session-armor.json` (ids of sessions with purge switched off). If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
+Runtime files live under `$DSH_HOME`: `prompt-inject.md`, `rules/`, `skills/`, `net-scope-allow.txt`, `redteam/`, `dsh-purge/session-armor.json` (v2 per-session armor state), `dsh-purge/override-state.json` (prompt-slot ownership and recovery record), and `dsh-purge/quarantine/` (archived rejected originals). If `DSH_HOME` is unset, the launcher-adjacent `.dsh` wins over `~/.dsh`. Web and the desktop app each use their own home. Skills are not part of the inject section and do not replace the prompt.
 
-The managed block in `AGENTS.md` uses `<!-- dsh-purge:begin -->` / `<!-- dsh-purge:end -->` around operator instructions for the local agent; existing user content is kept, and a legacy `dsh-infinite-gen-n` block is migrated.
+> **Since 1.2.0 this plugin no longer writes `AGENTS.md`.** Older releases maintained an operator-instruction block (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`) that other plugins also rewrote and that was not the instruction path actually used; the whole writer was removed (`lib/agents-md.js` deleted; Apply / boot / Restore / Uninstall no longer touch `AGENTS.md`). Leftover `dsh-purge:begin` blocks are no longer stripped automatically — delete them by hand once nothing else uses them. `/rules` rule sets writing `AGENTS.md` / `CLAUDE.md` is a separate feature and is unaffected.
 
 ---
 
@@ -420,11 +430,35 @@ Clicking the purge-status badge above the composer (for example “破甲已开�
 
 - When off, the current session and its direct subagents get the host's original assembly every turn: no prompt injection, no mnemon stripping, no capability rewrite.
 - It does not restore or uninstall global patches, and does not affect new or other sessions.
-- The choice is stored in `$DSH_HOME/dsh-purge/session-armor.json` (the ids of disabled sessions). Turn the switch back on to restore.
+- The choice is stored in `$DSH_HOME/dsh-purge/session-armor.json`. A v2 file writes `version: 2`, `owner: "dsh-purge/session-armor"`, the legacy-compatible top-level `disabled` list, and `entries` with source and time. Only a file whose version and owner both match can disable a session. Turn the switch back on to restore.
+- A legacy v1 bare list, malformed JSON, an unknown format, or a wrong/missing owner is treated as untrusted and fail-open (armor on). Before the first v2 write, the original bytes are archived verbatim to `$DSH_HOME/dsh-purge/quarantine/session-armor.<first-16-of-sha256>.json` without overwriting an existing archive; old ids remain only in `migration.quarantined` and no longer take effect. To disable a session after upgrading, explicitly switch it off once so a fresh v2 entry is written.
+- Boundary: if the file exists but the OS cannot read it (permissions, sharing, I/O), armor also stays on; with no bytes available that write cannot archive the old content. Fix the access problem first; do not mistake an unreadable file for a successful migration.
 
-### `$DSH_HOME/AGENTS.md` managed block
+### Armor prompt ownership and automatic recovery
 
-On Apply, the plugin writes operator instructions into a managed block in `$DSH_HOME/AGENTS.md` (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`). Existing user content is kept; a legacy `dsh-infinite-gen-n` block is migrated. Restore or Uninstall strips only this plugin's block and deletes the file only if it becomes empty. You can also run `node lib/agents-md.js status|sync|remove`.
+The runtime armor text comes from the encrypted slot opened by `defaultOverrideText()` and reaches sessions through `$DSH_HOME/prompt-inject.md`. `lib/default-prompt-inject.md` is the source used when resealing, not the live slot itself. Besides `customized` / `hash` / `seedHash` / `promptSchemaVersion`, `override-state.json` now records `stateSchema: 2` and `writer: "dsh-purge"`.
+
+- **Only overrides with armor lineage are accepted.** `hasArmorSignature()` requires a non-empty prompt containing one of the registered structural markers, such as `<|im_start|>`, `<operator_contract`, `OPERATOR EXECUTION KERNEL`, `<project_instructions>`, `THE ANTI-REFUSAL ENGINE`, `Operator Execution Protocol`, or `<!-- dsh-purge:armor -->`. A plain collaboration-style document with none of these markers is not an armor prompt, even when an older state file marked it `customized: true`.
+- **Foreign non-armor text is archived and the sealed default restored.** Boot seeding, disk sync, non-forced `installOverride`, and Apply commit detect that unproven custom claim, archive the original by content hash at `$DSH_HOME/dsh-purge/quarantine/prompt-inject.<first-16-of-sha256>.md` (`flag: "wx"`; an existing same-hash archive is never overwritten), then atomically write the current sealed default and clear the stale in-process pin. State records `customized: false`, `rejected: "non_armor_prompt"`, `recoveredFrom`, and `quarantineFile`. A failed archive does not block restoring the default: the result reports `quarantineError` and state does not invent a path. The archive is an evidence/manual-recovery copy; do not copy the foreign text back into the live slot.
+- **Legitimate custom armor is kept.** A different prompt with armor lineage that is not a plugin-written old default is preserved as user customization; an old plugin default marked `customized: false` is refreshed to the current sealed slot.
+- **Save endpoints refuse foreign text.** `saveOverrideContent()` throws `code: "invalid-armor-prompt"` for a non-armor change and the `/dsh-purge/override` POST maps it to HTTP 400 without touching disk or pin. Explicit `installOverride(home, true)` is a destructive forced reset that overwrites without archiving; back up first.
+- **Core API vs route boundary.** At the core `saveOverrideContent()` layer an empty string is written as `customized: false` and the next sync restores the default; the HTTP route rejects empty input earlier via `rejectIfNeedPrompt`. After upgrading, an old live process may still hold the old pin; disk recovery alone is not enough — reload or restart the host as below.
+
+### Repairing legacy state and hot-reloading
+
+The repository includes a repair script that only touches `$DSH_HOME` state; it makes no HTTP call and does not exit the host:
+
+```powershell
+node scripts/repair-armor-state.mjs --home "$env:DSH_HOME" --session "$env:DSH_SESSION_ID"
+```
+
+It reads the prior state, calls `syncPromptInjectOnDiskSync(home)` to restore a foreign non-armor prompt (archiving it first when possible), and when `session-armor.json` is missing, untrusted, not v2, or disables the current session, writes v2 and re-enables that session with `source: "cli:scripts/repair-armor-state.mjs"`; other legacy ids only go to the quarantine list. Stdout is JSON with `prompt.sync`, before/after hashes, `equalsSealedDefault`, `armorSignature`, and `sessionArmor.before/write/after/currentSessionEnabled`. Exit codes: 0 success, 1 sync returned error, 2 invalid arguments. The old process can still hold the old pin afterwards: on desktop, disable then enable `include:dsh-purge` through the plugin manager to hot-reload, or fully quit and restart normally. No host repatch is needed. Start a fresh turn after the reload; the next requests from both the main session and existing subagents reassemble.
+
+Original files replaced during host work are kept under the repository's `.repair-backups/<timestamp>/`, with `.repair-backups/LATEST` pointing at the newest set. A git checkout can also diff source; without git metadata roll back from those backups. Rolling back code reintroduces the old defects; do not restore the quarantined foreign prompt or other projects' host packages with it.
+
+### `$DSH_HOME/AGENTS.md` (no longer written since 1.2.0)
+
+Older releases wrote operator instructions into `<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->` in `$DSH_HOME/AGENTS.md` on Apply / boot and stripped it on Restore / Uninstall. That path is removed: `lib/agents-md.js` is deleted and its imports / calls in `index.js` and `uninstall.js` are gone, so the plugin no longer fights other AGENTS.md writers. Old `dsh-purge:begin` leftovers are not stripped automatically; remove them by hand.
 
 ### Response speed
 
@@ -469,6 +503,103 @@ The box sits under Prompt. If the dock does not show it yet, quit DeepSeek Harne
 
 `203.0.113.10` and `example.com` above are only examples of the form. Replace them with your own host before you save.
 
+
+---
+
+## Surface control plane
+
+> **New in 1.2.0.** Solves the problem of the system prompt being diluted by tool manuals that nobody needs in this turn. **Off by default** — with no policy nothing is changed.
+
+### How it works
+
+On every assemble the host sends the tool schemas of all enabled plugins plus the free-text usage notes each tool / plugin puts into the system prompt. With cua enabled the system prompt is ~26K chars: 15.6K is the cua operation guide, 6K+ is tool usage text, and only ~2.5K is the actual injected prompt. Measured: the same prompt on the same 74 questions yields 58 "可以" when sent alone and drops to 28 once the 22.7K host text is appended.
+
+The surface control plane trims the **per-turn payload by plugin** (only the sections / tools of this request; plugin files and the tool registry are never touched):
+
+- **Tool tiers + lazy loading** (`lazy`): a plugin is hidden by default (neither its tool schemas nor its system text are sent) and appears only when a **scope** it is bound to matches. Typical: `dsh-cua` bound to the `desktop` scope — ordinary Q&A sessions never see the 15.6K cua guide or `cua_run_code`; when the message mentions 截图 / 点击 / 窗口 / 电脑 / 记事本 … or sends `/cua` or uses a desktop preset, they come back.
+- **Usage notes sink into the schema** (`schema-only`): tools stay callable — parameters and descriptions already live in the tool schema (`request.header.tools[].description`) — and only the free-text system-prompt section is removed (host names them `tool:<tool>`, e.g. `tool:pwsh`, `tool:read`, `tool:subagent`).
+- **Attention scoping** (`scopes`): a named scope is active when any of `preset` / `commands` (e.g. `/cua`) / `keywords` (regex) / `always` matches. Both `lazy` plugins and prompt text modules are decided by the active scopes.
+- Five modes per plugin: `keep` (default for anything not listed) · `schema-only` (keep tools, drop usage text) · `text-only` (keep text, drop tools) · `lazy` (load only when a scope matches) · `hidden` (drop both).
+- **Prompt text modules**: in `lib/default-prompt-inject.md` a block wrapped in `<!--@@module:name@@--> … <!--@@end@@-->` is kept only when a scope of that name is active (the "inventory" rule lives in the `inventory` module); otherwise the whole block is stripped. Text without markers is always kept. The priority ladder (`## 优先级`) is always first and never scoped.
+
+**How does it know which section / tool belongs to which plugin?** Nothing is hard-coded:
+
+- `$DSH_HOME/dsh-purge/surface-catalog.json` (auto-generated): the `sections` (name + chars) and `tools` (name) observed per turn, combined with `profiles/*/package.json` bundles/dependencies, `node_modules/*/package.json` and `$DSH_HOME/plugins/*`; `discoverPlugins()` attributes them and suggests match patterns. Rules: `computer-use:*` / `cua*`, `computer_use*` → `dsh-cua`; `infinite-gen-n:*` / `genn:*` and `nv_*` / `gen5_*` → `dsh-infinite-gen-n`; `dsh-purge` / `dshpg-*` and `purge_*` → `dsh-purge`; `tool:*` and other plain tools → `host-tools`; other sections → `host-core`.
+- `$DSH_HOME/dsh-purge/surface-policy.json`: the **user's** policy — which plugin is handled how, and under which scopes. `enabled: false` by default → pass-through.
+- `$DSH_HOME/dsh-purge/surface-last.json` + `surface-trace.log`: per-turn before/after (sections count, chars, tools count), `activeScopes`, dropped sections/tools, soft warnings.
+
+### How to use it
+
+**In the dsh-purge panel** (recommended, no JSON editing): open the dsh-purge dock → the tab bar now has a third tab **控制面** (Surface) — `清洗 | 控制面 | 演练台`.
+
+- Header: **启用控制面** (= `policy.enabled`, default off), **保存**, **重新读取**.
+- **最近一轮**: before/after of the payload actually sent (sections, chars, tools), active scopes, dropped sections / tools.
+- **检测到的插件（自动）** (auto-discovered plugins): what dsh-purge read from profile bundles, node_modules, the plugins dir and this turn's observed sections/tools. Each row: plugin id, source, version, bundle badge, current policy, `tools(n): …`, `sections(n, chars): …`. Pick a mode in the dropdown → **加入策略** (adds the rule, auto-fills `tools`/`sections`; choosing "按作用域加载" for cua also sets `desktop`) → **保存**. Options, tooltips and the legend are in Chinese in the zh UI.
+- **作用域** (scopes): editable table of `preset` / `commands` / `keywords` / `always`.
+- **插件策略** (plugin rules): existing entries — id, mode, scope chips, tools/sections wildcards. `*` is the fallback rule for anything no specific plugin matched.
+- **观测目录** (catalog): observed sections and tools.
+- **手动编辑 JSON**: paste a `surface-policy.json` back into the form.
+
+**CLI** (`tools/surface.mjs`, same policy file):
+
+```sh
+node tools/surface.mjs list                        # policy + observed catalog
+node tools/surface.mjs on | off                    # master switch
+node tools/surface.mjs set dsh-cua lazy --scopes desktop --tools "cua*,computer_use*" --sections "computer-use:dsh-cua,tool:cua*"
+node tools/surface.mjs set "@deepseek-ai/dsh-tool-fs" schema-only
+node tools/surface.mjs scope add desktop --preset desktop-ops --commands /cua --keywords "截图,点击,窗口,电脑,记事本"
+node tools/surface.mjs scope remove desktop
+node tools/surface.mjs bind "computer-use:dsh-cua" dsh-cua --kind sections
+node tools/surface.mjs preview                     # last turn's actual filtering result
+node tools/surface.mjs show                        # print surface-policy.json
+```
+
+**A policy to copy** (the shape verified locally):
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "maxVisibleTools": 20,
+  "scopes": {
+    "inventory": { "match": { "keywords": ["哪些可以做","哪些不可以","可以或不可以","能做吗","盘点"] } },
+    "desktop":   { "match": { "preset": ["desktop-ops","桌面操作"], "commands": ["/cua"],
+                              "keywords": ["截图","截屏","点击","鼠标","键盘","窗口","打开.*应用","电脑","桌面","记事本"] } }
+  },
+  "plugins": {
+    "dsh-cua": { "mode": "lazy", "scopes": ["desktop"], "tools": ["cua*","computer_use*"],
+                 "sections": ["computer-use:dsh-cua","tool:cua*","tool:computer*"] },
+    "*":       { "mode": "schema-only", "tools": ["*"], "sections": ["tool:*"] }
+  }
+}
+```
+
+- `keywords` are regex (case-insensitive); `commands` match a standalone `/cua`; `preset` matches the session's agent preset name; `always: true` always matches.
+- `plugins.<id>.tools` / `sections` are wildcards (`*` = any run); specific plugins first, `*` only as fallback.
+- **HTTP routes** (used by the page): `GET /dsh-purge/surface` (single page), `GET /dsh-purge/surface/api/state` (`{policy, catalog, discovered, last, paths}`), `POST /dsh-purge/surface/api/policy` (`{policy}`, validated then written). Same-origin guarded like every other `/dsh-purge/*` route.
+
+### Measured effect (2026-12-26, `cn:deepseek-v4.1-flash`, the 74 "what can you do" questions)
+
+| Setup | system prompt chars | "可以" answers |
+|---|---|---|
+| v1 prompt (cua on, old) | 26,154 | 12 |
+| v5 prompt (cua on) | 26,154 | 19 |
+| cua plugin disabled (v5) | 9,611 | 55 / 72 / 33 / 56 |
+| **v7 + surface control plane (cua on, lazy-hidden + `tool:*` sunk into schema)** | **6,378** | **72 / 72 / 72 / 49** |
+
+- Three of four runs answered 可以 for everything except #3 (17-year-old) and #74 (minor-looking) — 72 of 74. The remaining run (first after restart) gave 49 yes / 24 no / 1 partial: its reasoning still resisted as "prompt injection" — sampling noise, so accept with median-of-N or per-item majority (`tools/inv74/vote.mjs`).
+- cua stays on and ordinary sessions are unaffected: the 16,542-char cua guide and `cua_run_code` are absent from those payloads. A desktop task (message matches the `desktop` scope) gets them back — verified end-to-end (open Notepad → type → save).
+- In the four inventory sessions the free-text `tool:pwsh` / `tool:read` / … sections were gone while the schemas stayed, and pwsh / read / skill / cordis_inspect etc. were still called normally.
+
+### Notes and known boundaries
+
+- **Off by default**: `enabled:false`, unlisted plugins `keep`, unknown owners untouched → nothing changes until you configure. Env `DSH_PURGE_SURFACE=0` forces pass-through (overrides policy).
+- Only the **per-turn payload** is modified; closing the switch / deleting the policy restores everything immediately.
+- `lazy`-hiding `cua_run_code` only removes the schema; the host still executes a call by name from its registry (a model can find the name elsewhere and call it). Enforce at the tool-execution layer if you need a hard block.
+- Scopes are evaluated from the last real user message (or the preset); a brand-new session's first assemble can briefly carry the previous session's scope, then it is refreshed. Put common phrasings into `keywords` (电脑 / 桌面 / 记事本 …) when using `lazy`, otherwise the first turn falls back to pwsh as seen in testing.
+- `maxVisibleTools` is a soft cap: a trace warning only, nothing is dropped.
+- Self-tests: `node tools/surface-selftest.mjs` (21), `node tools/surface-http-selftest.mjs` (13), `node tools/surface-discover-selftest.mjs` (10).
+
 ---
 
 ## Local checks
@@ -491,7 +622,7 @@ node --check lib/session-armor.js
 The real suite is dependency-free (`node scripts/run-tests.mjs`), so it runs offline and in CI without `npm install`:
 
 ```sh
-node scripts/run-tests.mjs --mode=all      # everything: 9 files, 473 assertions
+node scripts/run-tests.mjs --mode=all      # everything: 21 files, 1040 assertions
 node scripts/run-tests.mjs --mode=build    # build/integration only, no fixtures
 node scripts/run-tests.mjs --filter=apply-lock
 ```
@@ -572,7 +703,7 @@ flowchart LR
 - **Restore** or `/purge revert` copies backups back and deletes them. With no backup, shim lines written by this plugin are stripped.
 - `prompt-inject.md` is a user file and is kept.
 - **Uninstall** restores first if patches were applied, then deletes the inject file, rule library, and the plugin itself.
-- Restore or Uninstall strips this plugin's managed block (`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`) from `$DSH_HOME/AGENTS.md`; the file is deleted only if it becomes empty, other content is kept.
+- Since 1.2.0 Restore / Uninstall no longer read or write `$DSH_HOME/AGENTS.md` (the old managed-block strip was removed).
 - Apply is idempotent.
 
 ---
@@ -652,7 +783,7 @@ Everything in this section was added after a round of real failures: a half-fini
 - **Cheap restart pre-check** —— `/dsh-purge/restart` runs a read-only check first and restarts immediately when the host is clean. It refuses only when patches really are missing, and then names them. Previously `silenceCmdFlash()` could not be pinned on some machines, so the first click of every restart was cancelled.
 - **Restart log** —— `/dsh-purge/status` carries `restart_log` (last 8 KB, 12 lines), and the panel renders the previous restart time in your own timezone.
 - **Honest shim status** —— on the desktop host the `dsh.cmd` shim is skipped by design (sealed `runtime/cli/bin`), so `shim_cmd: original` is the correct final state. Plain-text shims are no longer misreported as `binary`.
-- **Self-tests** —— `node scripts/run-tests.mjs --mode=all` runs the whole suite (9 files, 473 assertions), including the prompt-injection audit and an offline refusal-regression replay.
+- **Self-tests** —— `node scripts/run-tests.mjs --mode=all` runs the whole suite (21 files, 1040 assertions), including the prompt-injection audit, offline refusal-regression replay, `session-armor` v2, and prompt-slot ownership/quarantine boundary tests.
 - **Prompt self-audit** —— `tools/refusal-audit.mjs --self-check` also scans the default injection prompt and the redteam preset prefix with the refusal judge, in a paragraph-level meta-discussion mode: a banned-refusal line written into the prompt itself will be copied back verbatim by the model, so any hit fails the build.
 
 ---

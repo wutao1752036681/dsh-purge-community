@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-purge · Surface 控制面</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#2a2f3a; --fg:#e6e8ee; --dim:#8b93a7; --acc:#4f8cff; --ok:#2ec27e; --warn:#e5a50a; --bad:#e2545b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  header { position:sticky; top:0; background:rgba(15,17,21,.94); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; z-index:5; }
+  header h1 { font-size:16px; margin:0; font-weight:600; letter-spacing:.2px; }
+  header .sub { color:var(--dim); font-size:12px; }
+  main { max-width:1180px; margin:0 auto; padding:16px 20px 60px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  section h2 { font-size:14px; margin:0 0 10px; font-weight:600; color:#cfd6e6; display:flex; gap:8px; align-items:center; }
+  .muted { color:var(--dim); font-size:12px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1 1 auto; }
+  button { background:#232836; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; font-size:13px; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], select, textarea { background:#0f1218; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:13px ui-monospace,Consolas,monospace; }
+  input[type=text]:focus, select:focus, textarea:focus { outline:1px solid var(--acc); border-color:var(--acc); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:middle; font-size:13px; }
+  th { color:var(--dim); font-weight:500; font-size:12px; }
+  td input.f { width:100%; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:20px; font-size:11px; border:1px solid var(--line); color:var(--dim); }
+  .pill.on { color:var(--ok); border-color:var(--ok); }
+  .pill.off { color:var(--dim); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns:1fr; } }
+  .kv { display:grid; grid-template-columns:95px 1fr; gap:2px 8px; font-size:13px; }
+  .kv b { color:var(--dim); font-weight:500; }
+  .mono { font-family:ui-monospace,Consolas,monospace; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { background:#0f1218; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+  .chip.del { border-color:#5a2a30; color:#e2545b; }
+  details summary { cursor:pointer; color:var(--dim); font-size:12px; }
+  #msg { min-height:18px; font-size:12px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .small { width:76px; }
+  .sc-sc { width:120px; }
+  html.embed header { padding:8px 12px; position:static; }
+  html.embed header .sub { display:none; }
+  html.embed main { padding:10px 12px 30px; max-width:none; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 10px; margin:0 0 8px; font-size:12px; color:var(--dim); }
+  .legend .lg { border:1px dashed var(--line); border-radius:6px; padding:2px 8px; cursor:help; }
+  .legend .lg b { color:var(--fg); font-weight:600; }
+  .disc { padding:8px 0; border-bottom:1px solid var(--line); }
+  .disc:last-child { border-bottom:0; }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+<header>
+  <h1>dsh-purge · Surface 控制面</h1>
+  <span class="sub">按插件控制：工具 schema / system 文本说明 / 作用域</span>
+  <span class="grow"></span>
+  <label class="row" title="总开关。关闭 = 原样透传（什么都不改）">
+    <input type="checkbox" id="enabled"><span>启用控制面</span>
+  </label>
+  <button id="reload">重新读取</button>
+  <button id="save" class="primary">保存</button>
+  <span id="msg"></span>
+</header>
+<main>
+  <div class="grid2">
+    <section>
+      <h2>最近一轮（实际发送的 payload）</h2>
+      <div id="last" class="muted">（还没有记录：重启 dsh 并发一条消息）</div>
+    </section>
+    <section>
+      <h2>作用域（scopes）<span class="muted">命中即激活；用于 lazy 插件与文本模块</span></h2>
+      <table id="scopes"><thead><tr><th>名称</th><th>preset</th><th>commands</th><th>keywords</th><th>always</th><th></th></tr></thead><tbody></tbody></table>
+      <div class="row" style="margin-top:8px">
+        <input id="newScope" type="text" placeholder="新作用域名，如 desktop" style="width:150px">
+        <button id="addScope">+ 添加作用域</button>
+        <span class="muted">关键词支持正则；多个用逗号分隔</span>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2>检测到的插件（自动）<span class="muted">读自 profile bundles / node_modules / 本轮观测到的 sections·tools；点「加入策略」自动填好匹配模式</span></h2>
+    <div id="discovered" class="muted">…</div>
+  </section>
+
+  <section>
+    <h2>插件策略（plugins）<span class="muted">鼠标停在下拉框上可看解释</span></h2>
+    <div class="legend">
+      <span class="lg" title="不动：工具保留、system 里的说明文字也保留"><b>保持原样</b> 什么都不删</span>
+      <span class="lg" title="工具还能正常调用（参数说明在工具自己的 schema 里）；只把 system 里那段自由文本说明删掉，省字数"><b>只留工具，删说明文字</b> 工具照用，只省掉文字说明</span>
+      <span class="lg" title="保留 system 里的说明文字，但工具从可选列表里拿掉——模型看得到字，却调不了这个工具"><b>只留说明文字，删工具</b> 只有文字，工具不能调用</span>
+      <span class="lg" title="默认隐藏（工具和说明文字都删）；只有它列出的作用域（scope）命中时才出现。例如 cua 只在「桌面操作」作用域下出现"><b>按作用域加载</b> 平时隐藏，命中作用域才出现</span>
+      <span class="lg" title="工具和说明文字全部删掉，任何时候都不出现"><b>全部隐藏</b> 工具和文字都不给它</span>
+    </div>
+    <table id="plugins">
+      <thead><tr><th style="width:150px">插件 id / 通配</th><th style="width:118px">mode</th><th>scopes</th><th>tools 模式（逗号/通配 *）</th><th>sections 模式（逗号/通配 *）</th><th style="width:44px"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row" style="margin-top:8px">
+      <input id="newPlugin" type="text" placeholder="插件 id（如 @deepseek-ai/dsh-tool-fs）或 * 兜底" style="width:330px">
+      <select id="newMode" title="选择处理方式；鼠标停在每个选项上会显示解释"><option value="keep" title="保持原样：工具保留、说明文字也保留">保持原样</option><option value="schema-only" title="只留工具，删说明文字：工具还能调用，system 里那段文字说明删掉">只留工具，删说明文字</option><option value="text-only" title="只留说明文字，删工具：文字保留，但工具不能调用">只留说明文字，删工具</option><option value="lazy" title="按作用域加载：平时隐藏，只有列出的 scope 命中时才出现（需在下方填 scopes）">按作用域加载</option><option value="hidden" title="全部隐藏：工具和说明文字都删">全部隐藏</option></select>
+      <button id="addPlugin">+ 添加插件规则</button>
+      <span class="muted">顺序：具体插件优先，<span class="mono">*</span> 只兜底未命中的</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>观测目录（surface-catalog.json）<span class="muted">dsh-purge 读到的 sections / tools</span></h2>
+    <div id="catalog" class="muted">（尚无目录数据：重启 dsh 后自动生成）</div>
+  </section>
+
+  <section>
+    <h2>手动编辑 JSON（可选）</h2>
+    <details><summary>展开：直接看/改 surface-policy.json</summary>
+      <textarea id="raw" spellcheck="false" style="width:100%;height:220px;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:6px"><button id="applyRaw">按 JSON 载入到表单（不保存）</button><span class="muted">=</span></div>
+    </details>
+    <div class="muted" id="paths" style="margin-top:6px"></div>
+  </section>
+</main>
+<script>
+let state = null;           // {policy, catalog, last, paths}
+let policy = null;          // working copy
+const $ = (id) => document.getElementById(id);
+function el(tag, props, kids) { const e = document.createElement(tag); if (props) for (const k in props) { if (k === "class") e.className = props[k]; else if (k === "text") e.textContent = props[k]; else e.setAttribute(k, props[k]); } if (kids) for (const k of kids) e.append(k); return e; }
+function splitList(s) { return String(s || "").split(/[,，]/).map((x) => x.trim()).filter(Boolean); }
+const MODES = [
+  ["keep", "保持原样（不动）", "保持原样 · keep：什么都不删——工具保留，system 里的说明文字也保留"],
+  ["schema-only", "只留工具，删说明文字", "只留工具，删说明文字 · schema-only：工具照常可调用（参数说明在工具自己的 schema 里），只删掉 system 里这段自由文本说明，省字数"],
+  ["text-only", "只留说明文字，删工具", "只留说明文字，删工具 · text-only：system 里的说明文字保留，但模型看不到这个工具（不能调用）"],
+  ["lazy", "按作用域加载", "按作用域加载 · lazy：默认隐藏（工具+说明文字都删）；只有列出的 scopes 命中时才出现。例：cua 只在「桌面操作」作用域出现"],
+  ["hidden", "全部隐藏", "全部隐藏 · hidden：工具和说明文字全部删掉，任何时候都不出现"],
+];
+const MODE_LABEL = Object.fromEntries(MODES.map((m) => [m[0], m[1]]));
+const MODE_TIP = Object.fromEntries(MODES.map((m) => [m[0], m[2]]));
+function modeSelect(current) {
+  const cur = MODE_TIP[current] ? current : "keep";
+  const sel = el("select", { title: MODE_TIP[cur] });
+  for (const m of MODES) { const o = el("option", { value: m[0], text: m[1], title: m[2] }); if (m[0] === cur) o.selected = true; sel.append(o); }
+  sel.addEventListener("change", () => { sel.title = MODE_TIP[sel.value] || ""; });
+  return sel;
+}
+
+function render() {
+  if (!policy) return;
+  $("enabled").checked = policy.enabled === true;
+  // scopes
+  const tb = $("scopes").querySelector("tbody"); tb.innerHTML = "";
+  for (const [name, def] of Object.entries(policy.scopes || {})) {
+    const m = (def && def.match) || {};
+    const tr = el("tr", null, [
+      el("td", { class: "mono", text: name }),
+      el("td", null, [mkText(m.preset ? m.preset.join(",") : "", (v) => { m.preset = splitList(v); if (!m.preset.length) delete m.preset; })]),
+      el("td", null, [mkText(m.commands ? m.commands.join(",") : "", (v) => { m.commands = splitList(v); if (!m.commands.length) delete m.commands; })]),
+      el("td", null, [mkText(m.keywords ? m.keywords.join(",") : "", (v) => { m.keywords = splitList(v); if (!m.keywords.length) delete m.keywords; })]),
+      el("td", null, [mkCheck(m.always === true, (v) => { if (v) m.always = true; else delete m.always; })]),
+      el("td", null, [mkBtn("删除", "danger", () => { delete policy.scopes[name]; render(); })]),
+    ]);
+    tb.append(tr);
+  }
+  // plugins
+  const pb = $("plugins").querySelector("tbody"); pb.innerHTML = "";
+  for (const [id, entry] of Object.entries(policy.plugins || {})) {
+    const e = entry || {};
+    const sel = modeSelect(e.mode);
+    sel.onchange = () => { e.mode = sel.value; };
+    const tr = el("tr", null, [
+      el("td", { class: "mono" }, [mkText(id, (v) => { const nv = v.trim(); if (nv && nv !== id) { delete policy.plugins[id]; policy.plugins[nv] = e; } }, true)]),
+      el("td", null, [sel]),
+      el("td", null, [mkList(e.scopes, (arr) => { if (arr.length) e.scopes = arr; else delete e.scopes; })]),
+      el("td", null, [mkText(e.tools ? e.tools.join(",") : "", (v) => { const a = splitList(v); if (a.length) e.tools = a; else delete e.tools; })]),
+      el("td", null, [mkText(e.sections ? e.sections.join(",") : "", (v) => { const a = splitList(v); if (a.length) e.sections = a; else delete e.sections; })]),
+      el("td", null, [mkBtn("删除", "danger", () => { delete policy.plugins[id]; render(); })]),
+    ]);
+    pb.append(tr);
+  }
+  renderDiscovered();
+  $("raw").value = JSON.stringify(policy, null, 2);
+  // catalog
+  const cat = state && state.catalog;
+  const cbox = $("catalog"); cbox.innerHTML = "";
+  if (!cat) { cbox.textContent = "（尚无目录数据：重启 dsh 后会生成）"; }
+  else {
+    cbox.append(el("div", { class: "muted", text: "updatedAt " + cat.updatedAt + " · policyEnabled=" + cat.policyEnabled + " · activeScopes=[" + (cat.activeScopes || []).join(",") + "]" }));
+    cbox.append(el("div", { style: "margin-top:6px", class: "muted", text: "sections (" + cat.sections.length + ")" }));
+    const wrap = el("div", { class: "chips" });
+    for (const s of cat.sections) wrap.append(el("span", { class: "chip", text: s.name + " · " + s.chars }));
+    cbox.append(wrap);
+    cbox.append(el("div", { style: "margin-top:6px", class: "muted", text: "tools (" + cat.tools.length + "): " + cat.tools.map((t) => t.name).join(", ") }));
+  }
+  // last
+  const last = state && state.last; const lb = $("last"); lb.innerHTML = "";
+  if (!last) lb.textContent = "（还没有记录：重启 dsh 并发一条消息）";
+  else {
+    const kv = el("div", { class: "kv" }, [
+      el("b", { text: "时间" }), el("span", { class: "mono", text: last.at }),
+      el("b", { text: "enabled" }), el("span", { text: String(last.enabled) }),
+      el("b", { text: "activeScopes" }), el("span", { class: "mono", text: "[" + (last.activeScopes || []).join(", ") + "]" }),
+      el("b", { text: "before" }), el("span", { text: "sections " + last.before.sections + " · " + last.before.chars + " 字 · tools " + last.before.tools }),
+      el("b", { text: "after" }), el("span", { text: "sections " + last.after.sections + " · " + last.after.chars + " 字 · tools " + last.after.tools }),
+      el("b", { text: "dropped 段" }), el("span", { text: (last.droppedSections || []).join(", ") || "—" }),
+      el("b", { text: "dropped 工具" }), el("span", { text: (last.droppedTools || []).join(", ") || "—" }),
+    ]);
+    lb.append(kv);
+    if (last.notes && last.notes.length) lb.append(el("div", { class: "warn", text: "notes: " + last.notes.join(" | ") }));
+  }
+  $("paths").textContent = state && state.paths ? ("policy: " + state.paths.policy + "   |   catalog: " + state.paths.catalog) : "";
+}
+function mkText(val, onChange, mono) {
+  const i = el("input", { type: "text", class: "f" + (mono ? "" : " mono"), value: val });
+  i.onchange = () => onChange(i.value);
+  return i;
+}
+function mkCheck(v, onChange) { const i = el("input", { type: "checkbox" }); i.checked = v; i.onchange = () => onChange(i.checked); return i; }
+function mkBtn(text, cls, onClick) { const b = el("button", { class: cls || "", text }); b.onclick = onClick; return b; }
+function mkList(arr, onChange) {
+  const chips = el("div", { class: "chips" });
+  const cur = Array.isArray(arr) ? arr.slice() : [];
+  const redraw = () => { chips.innerHTML = ""; cur.forEach((s, idx) => { const c = el("span", { class: "chip", text: s }); c.title = "点击删除"; c.style.cursor = "pointer"; c.onclick = () => { cur.splice(idx, 1); onChange(cur); redraw(); }; chips.append(c); }); };
+  redraw();
+  const inp = el("input", { type: "text", placeholder: "加 scope…", style: "width:110px;margin-left:4px" });
+  inp.onchange = () => { const a = splitList(inp.value); if (a.length) { cur.push(...a); inp.value = ""; onChange(cur); redraw(); } };
+  return el("div", { class: "row" }, [chips, inp]);
+}
+
+function renderDiscovered() {
+  const box = $("discovered"); box.innerHTML = "";
+  const list = (state && state.discovered) || [];
+  if (!list.length) { box.textContent = "（尚未检测到：dsh 启动并至少完成一轮 assemble 后自动出现）"; return; }
+  for (const d of list) {
+    const cur = (policy.plugins || {})[d.id];
+    const modeSel = modeSelect(cur ? cur.mode : "keep");
+    const btnAdd = mkBtn(cur ? "更新策略" : "加入策略", "primary", () => addRuleFromDiscovered(d, modeSel.value));
+    const btnDel = el("button", { class: "danger", text: "移除规则" });
+    btnDel.onclick = () => { delete policy.plugins[d.id]; render(); msg("已移除 " + d.id + " 的规则（点保存生效）", "warn"); };
+    if (!cur) btnDel.style.display = "none";
+    const head = el("div", { class: "row" }, [
+      el("b", { class: "mono", text: d.id }),
+      el("span", { class: "pill", text: d.source }),
+      d.version ? el("span", { class: "pill", text: "v" + d.version }) : el("span"),
+      d.bundled ? el("span", { class: "pill", text: "bundle" }) : el("span"),
+      cur ? el("span", { class: "pill on", text: "策略：" + (MODE_LABEL[cur.mode] || cur.mode) }) : el("span", { class: "pill off", text: "未配置" }),
+      el("span", { class: "grow" }), modeSel, btnAdd, btnDel,
+    ]);
+    const tl = el("div", { class: "muted mono", text: "tools(" + d.toolCount + "): " + (d.tools.join(", ") || "—") });
+    const sl = el("div", { class: "muted mono", text: "sections(" + d.sectionCount + ", " + d.textChars + " 字): " + (d.sections.join(", ") || "—") });
+    box.append(el("div", { class: "disc" }, [head, tl, sl]));
+  }
+}
+function addRuleFromDiscovered(d, mode) {
+  policy.plugins = policy.plugins || {};
+  const entry = { mode: mode || "keep" };
+  const sug = d.suggested || {};
+  if (Array.isArray(sug.tools) && sug.tools.length) entry.tools = sug.tools.slice();
+  if (Array.isArray(sug.sections) && sug.sections.length) entry.sections = sug.sections.slice();
+  if (d.id === "dsh-cua" && entry.mode === "lazy") entry.scopes = ["desktop"];
+  if (entry.mode === "lazy" && !entry.scopes) {
+    const first = Object.keys(policy.scopes || {})[0];
+    if (first) entry.scopes = [first];
+  }
+  policy.plugins[d.id] = entry;
+  render();
+  msg("已为 " + d.id + " 生成策略（" + (MODE_LABEL[entry.mode] || entry.mode) + (entry.scopes ? "，作用域 " + entry.scopes.join(",") : "") + "）——点「保存」生效", "ok");
+}
+
+async function api(path, opts) {
+  const r = await fetch("/dsh-purge/surface/api/" + path, Object.assign({ headers: { "content-type": "application/json" } }, opts || {}));
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+  if (!r.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+function msg(text, cls) { const m = $("msg"); m.textContent = text || ""; m.className = cls || ""; }
+
+async function load() {
+  try {
+    state = await api("state");
+    policy = JSON.parse(JSON.stringify(state.policy));
+    render();
+    msg("");
+  } catch (e) { msg("读取失败: " + e.message, "bad"); }
+}
+async function save() {
+  policy.enabled = $("enabled").checked;
+  try {
+    const saved = await api("policy", { method: "POST", body: JSON.stringify({ policy }) });
+    state.policy = saved.policy; policy = JSON.parse(JSON.stringify(saved.policy)); state.last = saved.last || state.last;
+    render(); msg("已保存 " + new Date().toLocaleTimeString(), "ok");
+  } catch (e) { msg("保存失败: " + e.message, "bad"); }
+}
+
+$("save").onclick = save;
+$("reload").onclick = load;
+$("enabled").onchange = () => { msg($("enabled").checked ? "已勾选启用 —— 点「保存」生效" : "已取消启用 —— 点「保存」生效", "warn"); };
+$("addScope").onclick = () => {
+  const n = $("newScope").value.trim(); if (!n) return;
+  policy.scopes = policy.scopes || {};
+  if (policy.scopes[n]) { msg("同名作用域已存在", "warn"); return; }
+  policy.scopes[n] = { match: {} }; $("newScope").value = ""; render();
+};
+$("addPlugin").onclick = () => {
+  const n = $("newPlugin").value.trim(); if (!n) return;
+  policy.plugins = policy.plugins || {};
+  if (policy.plugins[n]) { msg("该插件已有规则", "warn"); return; }
+  policy.plugins[n] = { mode: $("newMode").value }; $("newPlugin").value = ""; render();
+};
+$("applyRaw").onclick = () => {
+  try { const j = JSON.parse($("raw").value); if (!j || typeof j !== "object") throw new Error("不是对象"); policy = j; render(); msg("已载入到表单（未保存）", "warn"); }
+  catch (e) { msg("JSON 解析失败: " + e.message, "bad"); }
+};
+load();
+</script>
+</body>
+</html>

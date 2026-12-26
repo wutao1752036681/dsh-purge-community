@@ -142,6 +142,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const zh = {
 			nav: "规则设定",
 			"dock.clean": "清洗",
+			"dock.surface": "控制面",
 			"dock.drill": "演练台",
 			"dock.toggle": "dsh-purge",
 			"dock.newSession": "dsh-purge",
@@ -516,6 +517,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		const en = {
 			nav: "Rules",
 			"dock.clean": "Clean",
+			"dock.surface": "Surface",
 			"dock.drill": "Drill",
 			"dock.toggle": "dsh-purge",
 			"dock.newSession": "dsh-purge",
@@ -8646,7 +8648,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			}, [st.tab, st.open]);
 			const onTab = (id) => {
 				if (id === "drill") { requestDrill("tab"); return; }
-				setDock({ tab: "clean", authOpen: false, pending: "tab" });
+				setDock({ tab: id === "surface" ? "surface" : "clean", authOpen: false, pending: "tab" });
 			};
 			const startDrag = (e) => {
 				if (e.button !== 0) return;
@@ -8726,7 +8728,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 				window.addEventListener("mousemove", move);
 				window.addEventListener("mouseup", up);
 			};
-			const body = st.tab === "clean"
+			const body = st.tab === "surface"
+				? h("iframe", { src: "/dsh-purge/surface?embed=1", title: "dsh-purge surface", style: { width: "100%", height: "100%", border: "0", display: "block", background: "#0f1115" } })
+				: st.tab === "clean"
 				? h(SettingsRoot, { t })
 				: (readDrillAuth() && __dshPurgeDrill.Panel
 					? h(__dshPurgeDrill.Panel, { embedded: true })
@@ -8760,6 +8764,13 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						"aria-selected": st.tab === "clean" ? "true" : "false",
 						onClick: () => onTab("clean"),
 					}, t("dock.clean")),
+					h("button", {
+						type: "button",
+						className: "dshp-dock-tab" + (st.tab === "surface" ? " on" : ""),
+						role: "tab",
+						"aria-selected": st.tab === "surface" ? "true" : "false",
+						onClick: () => onTab("surface"),
+					}, t("dock.surface")),
 					h("button", {
 						type: "button",
 						className: "dshp-dock-tab" + (st.tab === "drill" ? " on" : ""),

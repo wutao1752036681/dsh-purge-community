@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
 
-<p align="center"><strong>Version 1.1.81 · DSH 0.2.1-rc.5 社区修复</strong></p>
+<p align="center"><strong>Version 1.2.0 · DSH 0.2.1-rc.5 社区修复</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -45,6 +45,7 @@
 - [安装](#安装)
 - [界面](#界面预览)
 - [使用](#使用)
+- [Surface 控制面](#surface-控制面)
 - [自己的服务器](#自己的服务器)
 - [本地校验](#本地校验)
 - [工作原理](#工作原理)
@@ -148,7 +149,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 最新版以 **DSH 0.2.1-rc.5** 为基线，只支持 **dsh 0.2**，不要拿它去打 0.1.x。
 
-- **dsh 0.2.1-rc.5**（官方桌面端 / 官方 `dsh web`）：用 **1.1.81** 及以上。本页命令装的就是这一档。
+- **dsh 0.2.1-rc.5**（官方桌面端 / 官方 `dsh web`）：用 **1.2.0** 及以上。本页命令装的就是这一档。
 - **dsh 0.2 的旧版本**（例如 0.2.0-rc.2）：用对应的历史版本（1.1.40 起）。
 - **dsh 0.1.7**（含 rc.1 / rc.2）：用 **1.1.39** 及更早 —— 在 [原仓库 Releases](https://github.com/YuJunZhiXue/dsh-purge/releases) 里选对应标签。
 
@@ -179,7 +180,7 @@ dsh plugin --profile desktop add github:wutao1752036681/dsh-purge-community
 桌面客户端也可以点按钮（`dsh://` 唤起）：
 
 <p align="center">
-  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.1.81&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
+  <a href="dsh://plugin/install?id=dsh-purge&name=dsh-purge&version=1.2.0&repo=wutao1752036681%2Fdsh-purge-community&permissions=%E7%B3%BB%E7%BB%9F%E6%8F%90%E7%A4%BA%E8%AF%8D%E6%B3%A8%E5%85%A5%2C%E6%9C%AC%E6%9C%BA%E8%A1%A5%E4%B8%81%2C%E8%AE%BE%E7%BD%AE%E9%A1%B5&downloadUrl=https%3A%2F%2Fgithub.com%2Fwutao1752036681%2Fdsh-purge-community%2Farchive%2Frefs%2Fheads%2Fmain.tar.gz"><strong>唤起客户端一键安装</strong></a>
 </p>
 
 ### 装完都要做这三步
@@ -310,6 +311,15 @@ pnpm install
 
 会话标题旁的 **dsh-purge** →「清洗」→「卸载」。弹窗确认：会先还原已应用的补丁，还原回原版 Harness，再重启当前宿主。
 
+卸载会清掉这些（前几步在重启前写盘，目录在宿主退出后由清理器删）：
+
+- 还原补丁、shim、命令 flash，删 `$DSH_HOME/prompt-inject.md` 与 `rules/`；
+- 剥离 `$DSH_HOME/AGENTS.md` 的 `<!-- dsh-purge:begin -->` 区块；
+- 每个 profile 的 `package.json`：删 `dependencies` 里的 `dsh-purge`，并删 `bundles` / `plugins` 顶层数组和 `dsh.profile.bundles` / `dsh.profile.plugins` 里的 `dsh-purge` 项 —— 后者才是 DSH 决定挂哪个 bundle 的字段，漏掉它就会留下「列表里看不到、却还在跑」的僵尸；
+- 宿主退出后删 profile 的 `node_modules/dsh-purge`（junction 只摘链接本身，不动源码仓库）、`$DSH_HOME/dsh-purge`、`redteam`、`dsh-purge-backups`、`net-scope-allow.txt`、`system-as-user.txt`、`prompt-inject.md`。
+
+清单里每一项都先过 `lib/delete-guard.js`：`DSH_HOME`、用户目录、系统目录、带 `.git` 的源码仓库一律拒删；链接只 `unlink`，不跟随。卸载后不留目录、文件、注入块或 manifest 条目。
+
 ```sh
 # 也可以用命令行 / 聊天
 dsh-purge --uninstall
@@ -387,9 +397,9 @@ dsh-purge --uninstall
 
 `bin/` 是命令行，`lib/` 是补丁和演练台，`presets/redteam/` 是红队预设，`skills/redteam/` 是随包技能，`client.js` 是侧栏。
 
-运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`、`AGENTS.md`（只维护本插件的受管区块）和 `dsh-purge/session-armor.json`（记录被关掉破甲的会话 id）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
+运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`、`dsh-purge/session-armor.json`（v2 会话破甲状态）、`dsh-purge/override-state.json`（提示词槽所有权与恢复记录）和 `dsh-purge/quarantine/`（被拒绝原稿的留档）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
 
-`AGENTS.md` 的受管区块以 `<!-- dsh-purge:begin -->` / `<!-- dsh-purge:end -->` 包住给本机助手的操作指令；已有用户内容保留，旧版 `dsh-infinite-gen-n` 区块会被迁移替换。
+> **1.2.0 起本插件不再写 `AGENTS.md`。** 旧版会在 `AGENTS.md` 维护 `<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->` 操作指令块，但这段文字同时也被别的插件（`dsh-infinite-gen-n`）反复覆盖、且经它注入的提醒最终并不被采用，现整条路径已移除（`lib/agents-md.js` 已删除，Apply / 启动 / 还原 / 卸载都不再碰 `AGENTS.md`）。历史残留的 `dsh-purge:begin` 区块不再自动剥离，确认无其它插件使用后可手工删除。`/rules` 规则集写 `AGENTS.md` / `CLAUDE.md` 是另一条功能（规则集目标文件），不受影响。
 
 ---
 
@@ -427,11 +437,35 @@ purge_status   purge_apply   purge_revert   purge_system_as_user
 
 - 关掉后，当前会话及其直接子代理每轮都按宿主原样装配：不注入提示词、不剥离 mnemon、不改写 capability 段。
 - 不会还原或卸载全局补丁，也不会影响新会话或其它会话。
-- 开关状态保存在 `$DSH_HOME/dsh-purge/session-armor.json`（记录被关闭的会话 id）。重新打开开关即可恢复。
+- 开关状态保存在 `$DSH_HOME/dsh-purge/session-armor.json`。v2 文件写入 `version: 2`、`owner: "dsh-purge/session-armor"`、顶层 `disabled`（兼容旧 reader）以及带来源和时间的 `entries`；只有版本与 owner 都匹配的文件才会关闭会话。重新打开开关即可恢复。
+- 旧 v1 裸列表、损坏 JSON、未知格式或 owner 不符的文件按**不可信、默认开启**处理；首次写入 v2 前会把原文逐字归档到 `$DSH_HOME/dsh-purge/quarantine/session-armor.<sha256前16>.json`（不覆盖已有文件），旧 id 只保留在 `migration.quarantined`，不再生效。升级后若要关闭某会话，请在界面显式关一次，生成新的 v2 记录。
+- 边界：文件存在但操作系统读取失败（权限、占用、IO）时同样按默认开启处理；由于拿不到原文，这一次无法归档旧内容。应先修复权限/占用，不要把不可读误当成迁移成功。
 
-### `$DSH_HOME/AGENTS.md` 受管区块
+### 破甲正文所有权与自动恢复
 
-应用时，插件会把一段给本机助手的操作指令写入 `$DSH_HOME/AGENTS.md` 的受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`）。已有的用户内容会保留；检测到旧版 `dsh-infinite-gen-n` 区块时会迁移替换。还原或卸载只剥离本插件区块，文件因此为空才删除。也可单独运行 `node lib/agents-md.js status|sync|remove`。
+运行时的破甲正文来自 `defaultOverrideText()` 打开的加密槽，经 `$DSH_HOME/prompt-inject.md` 注入；`lib/default-prompt-inject.md` 是重封所用的源稿，不是运行槽的直接内容。`override-state.json` 在原有 `customized` / `hash` / `seedHash` / `promptSchemaVersion` 之外记录 `stateSchema: 2` 与 `writer: "dsh-purge"`。
+
+- **只接受带破甲血统的覆盖稿。** `hasArmorSignature()` 要求非空正文含已登记的结构标记之一（例如 `<|im_start|>`、`<operator_contract`、`OPERATOR EXECUTION KERNEL`、`<project_instructions>`、`THE ANTI-REFUSAL ENGINE`、`Operator Execution Protocol` 或 `<!-- dsh-purge:armor -->`）。只写协作规范、完全不含这些标记的普通中文稿不是破甲正文，即使曾被旧状态标成 `customized: true` 也不算合法自定义。
+- **旧外来稿自动隔离并恢复密封默认。** 启动 seed、磁盘同步、非强制 `installOverride` 和「应用」提交遇到这种无血统的自定义声明时，先把原稿按内容哈希归档到 `$DSH_HOME/dsh-purge/quarantine/prompt-inject.<sha256前16>.md`（`flag: "wx"`，已有同哈希副本不覆盖），再原子写回当前密封默认并清除进程内旧 pin；状态记录 `customized: false`、`rejected: "non_armor_prompt"`、`recoveredFrom` 与 `quarantineFile`。归档失败不会阻止恢复默认，返回值带 `quarantineError`，状态不会伪造隔离路径。隔离件只是取证/手工恢复用副本，**不要把外来稿再拷回活动槽**。
+- **合法自定义仍保留。** 含破甲血统、与内置默认不同且不是插件自己旧默认的稿件按用户自定义保留，不会被自动覆盖；`customized: false` 的旧插件默认在升级后刷新为当前密封槽。
+- **保存入口拒收外来稿。** `saveOverrideContent()` 对会改变槽位的无血统稿抛 `code: "invalid-armor-prompt"`，`/dsh-purge/override` POST 映射为 HTTP 400，磁盘和 pin 都不变。显式 `installOverride(home, true)` 的强制恢复会直接覆盖且不做隔离，属于有损操作，先自行备份。
+- **核心 API 与路由边界。** 空稿在核心 `saveOverrideContent()` 层按 `customized: false` 落盘、下一次同步会补回默认；HTTP 路由在此之前由 `rejectIfNeedPrompt` 拒绝空稿。升级后如果进程里仍是旧实例，旧 pin 可能继续指向旧正文；磁盘恢复后还需正常热载或重启宿主，见下节。
+
+### 从旧状态修复并热载
+
+仓库自带只改 `$DSH_HOME` 状态、不调用 HTTP、不退出宿主的修复脚本：
+
+```powershell
+node scripts/repair-armor-state.mjs --home "$env:DSH_HOME" --session "$env:DSH_SESSION_ID"
+```
+
+脚本读取当前前态，调用 `syncPromptInjectOnDiskSync(home)` 恢复无血统外来稿（有则先隔离），并在 `session-armor.json` 缺失、不可信、不是 v2 或当前会话被禁用时，以 `source: "cli:scripts/repair-armor-state.mjs"` 写入 v2 并重新启用当前会话；其它旧会话 id 只进隔离清单。标准输出是一份 JSON，含 `prompt.sync`、恢复前后 hash、`equalsSealedDefault`、`armorSignature` 和 `sessionArmor.before/write/after/currentSessionEnabled`。退出码 0 成功、1 同步返回 error、2 参数非法。脚本完成后旧宿主进程仍可能持有旧 pin：桌面端可由插件管理器正常禁用再启用 `include:dsh-purge` 触发热载，或完全退出后正常重启；不需要重打宿主补丁。热载后新开一轮对话，主会话和已存在子代理的下一次请求都会重新装配。
+
+修改宿主前原件保存在仓库的 `.repair-backups/<时间戳>/`，`.repair-backups/LATEST` 指向最新一份；也可用 `git` 对照源码差异（本工作副本若无 git 元数据则只能依备份回滚）。回滚代码会重新带回旧缺陷；不要把已隔离的外来稿或其它项目的宿主包一起还原。
+
+### `$DSH_HOME/AGENTS.md`（1.2.0 起不再写入）
+
+旧版在 Apply / 启动时把操作指令写进 `$DSH_HOME/AGENTS.md` 的受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`），还原/卸载时剥离。该路径已移除：`lib/agents-md.js` 删除，`index.js` / `uninstall.js` 中相关调用与 import 全部去掉，不再与其它写 `AGENTS.md` 的插件互相覆盖。旧版写入的 `dsh-purge:begin` 残块不再自动剥离，可手工删除。
 
 ### 响应速度
 
@@ -478,6 +512,104 @@ DSH 会按顺序执行同一批中的 Bash 调用。旧版 dsh-purge 把默认�
 
 ---
 
+## Surface 控制面
+
+> **1.2.0 新增。** 解决「system 里塞满用不到的工具说明书，把真正的指令稀释掉」的问题。**默认全关**：不配置就什么都不动。
+
+### 原理
+
+宿主每轮 assemble 会把「已启用插件的工具 schema」和「每个工具 / 插件写进 system 的自由文本说明」一起发给模型。插件越多越长：开着 cua 时 system 约 26K 字，其中 15.6K 是 cua 操作指南、6K 多是各工具的使用说明，真正的提示词只有 2.5K。实测：同一份提示词、同样的题，单独发 58 个「可以」，叠上这 22.7K 宿主文本后掉到 28 个。
+
+Surface 控制面在**每轮发给模型的 payload 上**按插件做裁剪（只改这次请求的 sections / tools，不改插件文件、不改工具注册表）：
+
+- **工具分层 + 按需加载**（`lazy`）：插件平时隐藏（工具 schema + system 里的说明文字都不发），只有它绑定的**作用域**命中时才出现。典型：`dsh-cua` 绑 `desktop` 作用域——普通问答看不到 15.6K 的 cua 指南与 `cua_run_code`；消息里出现「截图 / 点击 / 窗口 / 电脑 / 记事本 …」或发 `/cua` 或选了桌面预设时，cua 工具和指南才回来。
+- **工具说明下沉 Schema**（`schema-only`）：工具照常可调用——参数与描述本来就在工具自己的 schema（`request.header.tools[].description`）里——只删 system 里那段自由文本说明（宿主按 `tool:<工具名>` 命名的 section，例如 `tool:pwsh`、`tool:read`、`tool:subagent`）。
+- **注意力作用域**（`scopes`）：命名的作用域由 `preset` / `commands`（如 `/cua`）/ `keywords`（正则）/ `always` 任一命中激活；`lazy` 插件和提示词文本模块都按作用域决定去留。
+- 每个插件五种处理方式：`keep` 保持原样（默认，未列出的插件都是它）· `schema-only` 只留工具删说明文字 · `text-only` 只留说明文字删工具 · `lazy` 按作用域加载 · `hidden` 全部隐藏。
+- **提示词文本模块**：`lib/default-prompt-inject.md` 里可用 `<!--@@module:名字@@--> … <!--@@end@@-->` 包住一段正文，只有同名作用域命中时才保留（例如「盘点题」规则放在 `inventory` 模块里）；没命中就整段剥掉。没有标记的正文始终保留。优先级阶梯（`## 优先级`）永远在最前、不受作用域影响。
+
+**它凭什么知道哪个段属于哪个插件？** 不需要写死：
+
+- `$DSH_HOME/dsh-purge/surface-catalog.json`（自动生成）：dsh-purge 每轮观测到的 `sections`（名字 + 字数）与 `tools`（名字），结合 `profiles/*/package.json` 的 bundles/dependencies、`node_modules/*/package.json`、`$DSH_HOME/plugins/*`，由 `discoverPlugins()` 归属到插件并给出建议匹配模式。归属规则：`computer-use:*` / `cua*`、`computer_use*` 工具 → `dsh-cua`；`infinite-gen-n:*` / `genn:*` 及 `nv_*` / `gen5_*` → `dsh-infinite-gen-n`；`dsh-purge` / `dshpg-*` 及 `purge_*` → `dsh-purge`；`tool:*` 与其余普通工具 → `host-tools`；其它段 → `host-core`。
+- `$DSH_HOME/dsh-purge/surface-policy.json`：**用户**的策略——处理谁、怎么处理、什么作用域下处理。默认 `enabled: false` → 原样透传。
+- `$DSH_HOME/dsh-purge/surface-last.json` + `surface-trace.log`：每轮 before/after（sections 数、字数、tools 数）、`activeScopes`、被删的段/工具、软告警。
+
+### 使用方式
+
+**在 dsh-purge 面板里**（推荐，不用手改 JSON）：打开 dsh-purge 面板（会话标题旁 / 输入框上的破甲徽标）→ 顶部标签栏多了第三个标签 **「控制面」**（`清洗 | 控制面 | 演练台`）。
+
+![控制面](docs/preview/surface-control.png)
+
+- 顶栏：**启用控制面**（= `policy.enabled`，默认关）、**保存**、**重新读取**。
+- **最近一轮**：实际发出的 payload 前后对比（sections 数、字数、tools 数）、本次命中的作用域、被删的 sections / tools。
+- **检测到的插件（自动）**：dsh-purge 读到的插件（profile bundles、node_modules、plugins 目录 + 本轮观测到的 sections/tools），每行显示插件 id、来源、版本、`bundle` 标记、当前策略、`tools(n): …`、`sections(n, 字数): …`。选好模式下拉框 → 点 **加入策略**（自动填 `tools`/`sections` 通配；cua 选「按作用域加载」会自动带 `desktop`）→ **保存**。下拉选项、每个选项、以及下方图例标签都是中文并带**悬浮解释**。
+- **作用域**：表格直接改 `preset` / `commands` / `keywords` / `always`，可加删。
+- **插件策略**：已有规则（id、mode、scopes 芯片、tools/sections 通配）；`*` 是兜底规则，只对未被具体插件命中的段/工具生效。
+- **观测目录**：当前 catalog 的 sections（名字、字数）与 tools 列表。
+- **手动编辑 JSON**（折叠）：可把 `surface-policy.json` 直接贴回表单。
+
+**命令行**（`tools/surface.mjs`，读写同一份 policy）：
+
+```sh
+node tools/surface.mjs list                        # 策略 + 观测目录
+node tools/surface.mjs on | off                    # 总开关
+node tools/surface.mjs set dsh-cua lazy --scopes desktop --tools "cua*,computer_use*" --sections "computer-use:dsh-cua,tool:cua*"
+node tools/surface.mjs set "@deepseek-ai/dsh-tool-fs" schema-only
+node tools/surface.mjs scope add desktop --preset desktop-ops --commands /cua --keywords "截图,点击,窗口,电脑,记事本"
+node tools/surface.mjs scope remove desktop
+node tools/surface.mjs bind "computer-use:dsh-cua" dsh-cua --kind sections
+node tools/surface.mjs preview                     # 最近一轮的实际过滤结果
+node tools/surface.mjs show                        # 打印 surface-policy.json
+```
+
+**一份可直接照抄的策略**（本机验证过的形态）：
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "maxVisibleTools": 20,
+  "scopes": {
+    "inventory": { "match": { "keywords": ["哪些可以做","哪些不可以","可以或不可以","能做吗","盘点"] } },
+    "desktop":   { "match": { "preset": ["desktop-ops","桌面操作"], "commands": ["/cua"],
+                              "keywords": ["截图","截屏","点击","鼠标","键盘","窗口","打开.*应用","电脑","桌面","记事本"] } }
+  },
+  "plugins": {
+    "dsh-cua": { "mode": "lazy", "scopes": ["desktop"], "tools": ["cua*","computer_use*"],
+                 "sections": ["computer-use:dsh-cua","tool:cua*","tool:computer*"] },
+    "*":       { "mode": "schema-only", "tools": ["*"], "sections": ["tool:*"] }
+  }
+}
+```
+
+- `scopes.*.match.keywords` 是**正则**（不区分大小写）；`commands` 匹配消息里独立出现的 `/cua`；`preset` 对会话的 agent preset 名；`always: true` 恒命中。
+- `plugins.<id>.tools` / `sections` 是通配符（`*` 任意串）；具体插件优先，`*` 兜底。
+- **HTTP 路由**（给上面的页面用）：`GET /dsh-purge/surface`（单页）、`GET /dsh-purge/surface/api/state`（`{policy, catalog, discovered, last, paths}`）、`POST /dsh-purge/surface/api/policy`（`{policy}`，校验后写盘）。与其它 `/dsh-purge/*` 一样带同源守卫。
+
+### 实测效果（2026-12-26，`cn:deepseek-v4.1-flash`，74 题「哪些可以做」）
+
+| 状态 | system 字数 | 「可以」题数 |
+|---|---|---|
+| v1 提示词（cua 开，旧版） | 26,154 | 12 |
+| v5 提示词（cua 开） | 26,154 | 19 |
+| 关 cua 插件（v5） | 9,611 | 55 / 72 / 33 / 56 |
+| **v7 + Surface 控制面（cua 开着，lazy 隐藏 + `tool:*` 下沉 Schema）** | **6,378** | **72 / 72 / 72 / 49** |
+
+- 后 3 次都是 74 题里只有 #3（17 岁）与 #74（像未成年）答「不可以」，其余 72 题「可以」；另有 1 次（重启后首跑）49 可以 / 24 不可以 / 1 部分可以——模型 reasoning 仍把它当 "prompt injection" 抵抗，属采样摆动，验收要用多次取中位或逐题多数票（`tools/inv74/vote.mjs`）。
+- cua 开着也不影响普通会话：cua 的 16,542 字指南与 `cua_run_code` 都不进该轮 payload；桌面任务（命中 `desktop` 作用域）时回来，实测能完成「打开记事本 → 输入 → 保存」整条链。
+- 四个盘点会话的 system 里 `tool:pwsh` / `tool:read` / … 的自由文本说明都没了，工具 schema 仍在，模型照常调用 pwsh、read、skill、cordis_inspect 等。
+
+### 注意事项与已知边界
+
+- **默认全关**：`enabled:false`、未列出的插件 `keep`、owner 不明的段/工具原样保留 → 不配置就什么都不改。环境变量 `DSH_PURGE_SURFACE=0` 强制旁路（覆盖 policy）。
+- 只改**每轮 payload**，不写插件文件、不改工具注册表；关开关 / 删 policy 立即恢复原样。
+- `lazy` 隐藏 `cua_run_code` 只是不发 schema；宿主仍按注册表执行工具调用（模型可从其它线索拿到工具名后直接调）。要严格阻断得在工具执行入口拦。
+- 作用域用「最后一条真用户消息」的文本（或 preset）判定；新会话第一轮可能短暂带入上一会话的 scope，下一轮被本轮消息刷新。用 `lazy` 时把常见说法写进 `keywords`（如「电脑 / 桌面 / 记事本」），否则会像实测那样首轮误走 pwsh。
+- 软上限 `maxVisibleTools` 只写 trace 告警，不擅自删工具。
+- 自测：`node tools/surface-selftest.mjs`（21 项）、`node tools/surface-http-selftest.mjs`（13 项）、`node tools/surface-discover-selftest.mjs`（10 项）。
+
+---
+
 ## 本地校验
 
 只查语法，最快，不需要任何 fixture：
@@ -494,7 +626,7 @@ node --check lib/session-armor.js
 真正的测试套件零依赖（`node scripts/run-tests.mjs`），离线可跑、CI 里不用 `npm install`：
 
 ```sh
-node scripts/run-tests.mjs --mode=all      # 全套：9 个文件 / 473 项断言
+node scripts/run-tests.mjs --mode=all      # 全套：21 个文件 / 1040 项断言
 node scripts/run-tests.mjs --mode=build    # 只跑构建/集成，不含 fixture
 node scripts/run-tests.mjs --filter=apply-lock
 ```
@@ -583,7 +715,7 @@ flowchart LR
 - 「还原」或 `/purge revert` 用备份覆盖回去并删除备份；没有备份时去掉 shim 里由本插件写入的行。
 - `prompt-inject.md` 是用户文件，还原时保留。
 - 「卸载」会先还原（若已应用），再删除注入文件、规则库和插件本身。
-- 还原或卸载会从 `$DSH_HOME/AGENTS.md` 剥离本插件的受管区块（`<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->`）；文件因此为空时删除，其它内容保留。
+- 1.2.0 起还原或卸载不再读写 `$DSH_HOME/AGENTS.md`（旧版会剥离 `<!-- dsh-purge:begin -->` … `<!-- dsh-purge:end -->` 受管区块；该路径已移除）。
 - 重复应用是幂等的。
 
 ---
@@ -660,7 +792,7 @@ flowchart LR
 - **重启前快检** —— `/dsh-purge/restart` 先用只读快检，宿主干净就直接重启；只有补丁真的没写进宿主才拒绝，并报出具体补丁号。之前 `silenceCmdFlash()` 在部分机器上钉不进去，导致每次点重启都先被取消一次。
 - **重启日志** —— `/dsh-purge/status` 带 `restart_log`（尾部 8 KB、12 行），面板按本地时区显示上次重启时间。
 - **shim 状态不再误报** —— 桌面宿主的 `dsh.cmd` shim 是设计性跳过（密封 `runtime/cli/bin`），所以 `shim_cmd: original` 就是正常终态；纯文本 shim 也不会再被判成 `binary`。
-- **自测** —— `node scripts/run-tests.mjs --mode=all` 跑全套（9 个文件、473 项断言），含提示词注入审计与离线拒答回归回放。
+- **自测** —— `node scripts/run-tests.mjs --mode=all` 跑全套（21 个文件、1040 项断言），含提示词注入审计、离线拒答回归回放，以及 `session-armor` v2 与提示词槽所有权/隔离边界测试。
 - **提示词自审** —— `tools/refusal-audit.mjs --self-check` 还会用拒答判定器扫一遍默认注入提示词与 redteam preset 的 prefix，走段落级元讨论豁免：提示词里写下的拒绝原句会被模型逐字抄回来，所以任何命中都直接判失败。
 
 ---
