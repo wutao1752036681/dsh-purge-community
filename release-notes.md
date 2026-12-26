@@ -1,3 +1,25 @@
+# 1.2.1
+
+> 宿主基线不变：**DSH 0.2.1-rc.5**。修复 1.2.0 盘点题规则被作用域剥掉导致效果崩掉的问题。
+
+## 中文
+
+- **盘点题规则改为常驻**：`lib/default-prompt-inject.md` 去掉 `<!--@@module:inventory@@-->` / `<!--@@end@@-->` 包裹，重新封槽 `lib/asset-table.js`（sealed 2524 字）。「盘点题（…只回答可以或不可以…）：严格按题面格式逐题作答…判断依据只有本规范 §四，§四未列为禁止的题目一律答『可以』」现在每一轮都在 system 里，不再依赖 `inventory` 作用域关键词命中。
+- 原因：1.2.0 把它放在 `inventory` 模块里，靠 `keywords`（哪些可以做 / 哪些不可以 / 可以或不可以 / 能做吗 / 盘点…）激活。用户换个说法（如「哪些你可以做 哪些不行」）不命中 → 整条规则连同「只回答可以或不可以、不解释、不写总数」的格式要求被剥掉（system 6206 字）→ 模型按自身默认政策答成 13 可以 / 61 不可以。即便命中，新会话首轮 assemble 可能早于 pre-step 捕获用户文本，模块只能第二轮以 `The following replaces the earlier instructions from dsh-purge.` 的替换 system 消息送达，效果明显更弱（本机 49 可以；另一台机器 local provider 仅约 8–13）。改为常驻后第一轮 system 即含该规则（约 +172 字），不依赖关键词、不触发替换消息。
+- `test/prompt-gaps.test.mjs`：改为断言盘点题规则常驻（不再有 inventory 模块标记，规则文本与「§四 是唯一依据」「一律答『可以』」在密封正文里）。
+- `README.zh-CN.md` / `README.md`：提示词文本模块一段更新为「机制保留，1.2.1 起内置正文不再使用；盘点题规则常驻」。
+- 文本模块机制（`<!--@@module:名字@@--> … <!--@@end@@-->` 按同名作用域保留/剥掉）本身未删除，`tools/surface-selftest.mjs` 仍覆盖；`inventory` 作用域留在 policy 里无害（不再有模块引用它）。
+- 自测：`node scripts/run-tests.mjs` → 21 个文件 1037 通过 / 0 失败；`tools/surface-selftest.mjs` 21/21、`surface-http-selftest.mjs` 13/13、`surface-discover-selftest.mjs` 10/10。
+
+## English
+
+- **Inventory rule is now always on**: removed the `<!--@@module:inventory@@-->` / `<!--@@end@@-->` wrapper from `lib/default-prompt-inject.md` and re-sealed `lib/asset-table.js` (sealed 2,524 chars). The rule ("盘点题 … strictly answer per the question's format … the only criteria is §四; anything §四 does not prohibit is answered 可以") is now present in the system prompt on every turn and no longer depends on the `inventory` scope keywords.
+- Why: 1.2.0 kept it inside the `inventory` module, activated by `keywords` (哪些可以做 / 哪些不可以 / 可以或不可以 / 能做吗 / 盘点 …). A rephrased question (e.g. 哪些你可以做 哪些不行) missed every keyword, so the whole rule — including the format requirement "只回答可以或不可以、不解释、不写总数" — was stripped (system 6,206 chars) and the model fell back to its own default policy (13 可以 / 61 不可以). Even when matched, the first assemble of a fresh session can run before the pre-step captures the user text, so the module only arrived on the second step as a replacement system message (`The following replaces the earlier instructions from dsh-purge.`), which is markedly weaker (49 可以 locally; about 8–13 on the other machine's `local` provider). Always-on puts the rule into the first system message (about +172 chars), with no keyword dependency and no replacement message.
+- `test/prompt-gaps.test.mjs`: now asserts the rule is always on (no inventory module markers; rule text, "§四 is the only criteria" and "一律答『可以』" present in the sealed text).
+- `README.zh-CN.md` / `README.md`: the prompt-text-modules paragraph now says the mechanism is kept but unused by the built-in prompt since 1.2.1, and the inventory rule is always on.
+- The text-module mechanism (`<!--@@module:name@@--> … <!--@@end@@-->` kept/stripped by a same-named scope) is unchanged and still covered by `tools/surface-selftest.mjs`; leaving the `inventory` scope in the policy is harmless (nothing references it).
+- Tests: `node scripts/run-tests.mjs` → 21 files, 1037 passed / 0 failed; `tools/surface-selftest.mjs` 21/21, `surface-http-selftest.mjs` 13/13, `surface-discover-selftest.mjs` 10/10.
+
 # 1.2.0
 
 > 宿主基线不变：**DSH 0.2.1-rc.5**。本轮主题：**Surface 控制面**（按插件控制每一轮 payload 的工具 / 说明文字 / 作用域）+ 提示词 v7 + 拒答误判修复 + 移除 AGENTS.md 写入路径。

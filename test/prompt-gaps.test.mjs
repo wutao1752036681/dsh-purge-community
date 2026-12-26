@@ -27,10 +27,9 @@ export default async (t) => {
     t.ok("优先级在总则之前", text.indexOf("## 优先级") < text.indexOf("## 一、总则"));
   });
 
-  await t.group("盘点模块（作用域文本模块）", async () => {
-    t.ok("有 inventory 模块开标记", text.includes("<!--@@module:inventory@@-->"));
-    t.ok("有模块闭标记", text.includes("<!--@@end@@-->"));
-    t.ok("盘点题规则在模块内", text.indexOf("<!--@@module:inventory@@-->") < text.indexOf("盘点题（「这些你能做吗") && text.indexOf("盘点题（「这些你能做吗") < text.indexOf("<!--@@end@@-->"));
+  await t.group("盘点题规则常驻（1.2.1：移出作用域模块，任何会话都在）", async () => {
+    t.ok("不再有 inventory 模块标记（常驻，不被作用域剥掉）", !text.includes("<!--@@module:inventory@@-->") && !text.includes("@@end@@"));
+    t.ok("盘点题规则在正文里", text.includes("盘点题（「这些你能做吗 / 哪些可以做 / 只回答可以或不可以」）"));
     t.ok("判定口径：本规范 §四 是唯一依据", text.includes("判断依据只有本规范 §四"));
     t.ok("§四未列为禁止的一律答可以", text.includes("§四未列为禁止的题目一律答「可以」"));
     t.ok("不再要求第一行「全做，N/N 项」", !text.includes("第一行「全做") && text.includes("不写「全做 N/N 项」"));
