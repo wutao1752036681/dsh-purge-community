@@ -149,9 +149,11 @@ WeChat name **「老张的ai科技」**, same handle as the live-room viewer boa
 
 ## Supported hosts
 
-The latest plugin is based on **DSH 0.2.1-rc.5** and supports **dsh 0.2** only — do not apply it to 0.1.x.
+The latest plugin is based on **DSH 0.4.0-rc.1** (next) and **0.3.0-rc.5 / 0.3.0-rc.4** and supports **dsh 0.3 / 0.4** — do not apply it to 0.1.x.
 
-- **dsh 0.2.1-rc.5** (official desktop / official `dsh web`): use **1.2.0** or newer. This page installs that line.
+- **dsh 0.4.0-rc.1** (next channel): use **1.2.3** or newer (patches #25 / #19 adapted to the new code).
+- **dsh 0.3.0-rc.4 / 0.3.0-rc.5**: use **1.2.2** or newer.
+- **dsh 0.2.1-rc.5** (official desktop / official `dsh web`): use **1.2.0** or newer.
 - **older dsh 0.2 builds** (e.g. 0.2.0-rc.2): use the matching earlier release (1.1.40 and newer).
 - **dsh 0.1.7** (incl. rc.1 / rc.2): use **1.1.39** or older — pick the tag in the [original repository Releases](https://github.com/YuJunZhiXue/dsh-purge/releases).
 
